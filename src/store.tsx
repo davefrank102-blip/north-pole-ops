@@ -359,7 +359,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const addCup = useCallback(() => {
-    setState((current) => ({ ...current, coffeeCups: clamp(current.coffeeCups + 1, 0, 999) }));
+    setState((current) => ({ ...current, hotChocolateCups: clamp(current.hotChocolateCups + 1, 0, 999) }));
     toast('Another cup for the thermos.');
   }, [toast]);
 
@@ -423,7 +423,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setState((current) => ({
         ...current,
         shifts: [shift, ...current.shifts].slice(0, 120),
-        coffeeCups: clamp(current.coffeeCups + cups, 0, 999),
+        hotChocolateCups: clamp(current.hotChocolateCups + cups, 0, 999),
       }));
       toast('Shift logged in the payroll book.');
     },

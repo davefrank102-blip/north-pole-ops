@@ -72,7 +72,11 @@ export function sanitizeState(input: unknown): AppState {
     messages: list(raw.messages, sanitizeMessage).slice(0, 40),
     notes: list(raw.notes, sanitizeNote).slice(0, 80),
     shifts: list(raw.shifts, sanitizeShift).slice(0, 120),
-    coffeeCups: clamp(Math.round(number(raw.coffeeCups, base.coffeeCups)), 0, 999),
+    hotChocolateCups: clamp(
+      Math.round(number(raw.hotChocolateCups ?? raw.coffeeCups, base.hotChocolateCups)),
+      0,
+      999,
+    ),
     caneRate: clamp(Math.round(number(raw.caneRate, base.caneRate)), 1, 12),
     vacation: sanitizeVacation(raw.vacation),
     prefs: {
@@ -230,12 +234,21 @@ function sanitizeStatuses(input: unknown, base: StatusRow[]): StatusRow[] {
       | Record<string, unknown>
       | undefined;
     if (!found) return row;
-    const value = text(found.value, row.value, 60);
+    const value = rewriteCoffeeCopy(text(found.value, row.value, 60)).slice(0, 60);
     const options = Array.isArray(found.options)
-      ? found.options.filter((option): option is string => typeof option === 'string').map((option) => option.trim().slice(0, 60)).filter(Boolean).slice(0, 8)
+      ? found.options
+          .filter((option): option is string => typeof option === 'string')
+          .map((option) => rewriteCoffeeCopy(option.trim()).slice(0, 60))
+          .filter(Boolean)
+          .slice(0, 8)
       : row.options;
     const withValue = options.includes(value) ? options : [...options, value].slice(0, 8);
-    return { ...row, label: migratedStatusLabel(row, found.label), value, options: withValue.length > 0 ? withValue : row.options };
+    return {
+      ...row,
+      label: rewriteCoffeeCopy(migratedStatusLabel(row, found.label)),
+      value,
+      options: withValue.length > 0 ? withValue : row.options,
+    };
   });
 }
 
@@ -243,6 +256,14 @@ function migratedStatusLabel(row: StatusRow, saved: unknown): string {
   const label = typeof saved === 'string' ? saved.trim() : '';
   if (row.id === 'parents' && label === 'Cover Cooperation') return row.label;
   return row.label;
+}
+
+function rewriteCoffeeCopy(value: string): string {
+  return value.replace(/coffee/gi, (match) => {
+    if (match === match.toUpperCase()) return 'HOT CHOCOLATE';
+    if (match[0] === match[0]?.toUpperCase()) return 'Hot Chocolate';
+    return 'hot chocolate';
+  });
 }
 
 function sanitizeVacation(value: unknown): AppState['vacation'] {

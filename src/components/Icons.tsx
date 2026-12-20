@@ -11,7 +11,7 @@ export type IconName =
   | 'hourglass'
   | 'equalizer'
   | 'eye'
-  | 'coffee'
+  | 'mug'
   | 'pin'
   | 'spark'
   | 'warn'
@@ -125,7 +125,7 @@ export function Icon({ name, size = 18 }: IconProps) {
           <circle cx="12" cy="12" r="2.4" />
         </svg>
       );
-    case 'coffee':
+    case 'mug':
       return (
         <svg {...props}>
           <path d="M5 8h10v6.2A4.2 4.2 0 0 1 10.8 18.4H9.2A4.2 4.2 0 0 1 5 14.2V8z" />

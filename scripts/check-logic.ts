@@ -26,7 +26,7 @@ import {
   defaultObservationColor,
   observationColor,
 } from '../src/lib/observations.ts';
-import { sanitizeState } from '../src/lib/storage.ts';
+import { loadState, sanitizeState, STORAGE_KEY } from '../src/lib/storage.ts';
 import type { Child, Observation, StatusRow } from '../src/types.ts';
 
 function squash(value: string): string {
@@ -128,6 +128,18 @@ assert.equal(fromDateTimeLocal(''), null);
 const defaults = createDefaultState();
 assert.equal(defaults.schema, 4);
 assert.equal(defaults.statuses[0]?.label, 'Parent Cooperation');
+assert.equal(defaults.hotChocolateCups, 4);
+assert.equal('coffeeCups' in defaults, false);
+assert.equal(JSON.stringify(defaults).toLowerCase().includes('coffee'), false);
+assert.equal(
+  defaults.statuses.every(
+    (row) =>
+      !/coffee/i.test(row.label) &&
+      !/coffee/i.test(row.value) &&
+      row.options.every((option) => !/coffee/i.test(option)),
+  ),
+  true,
+);
 assert.equal(defaults.messages.every((message) => message.signature === 'Santa'), true);
 assert.equal(
   defaults.children.every((kid) => kid.statusColor.startsWith('#') && kid.detailsColor.startsWith('#')),
@@ -337,6 +349,17 @@ for (const banned of ['this browser', 'Letters can be played', 'read it aloud'])
   assert.equal(kidsText.includes(banned), false, `Kids View still mentions ${banned}`);
 }
 
+const userFacingFiles = [
+  'index.html',
+  'src/defaults.ts',
+  ...walk('src/views').filter((path) => /\.(ts|tsx)$/.test(path)),
+  ...walk('src/components').filter((path) => /\.(ts|tsx)$/.test(path)),
+];
+const userFacingText = userFacingFiles.map((path) => readFileSync(path, 'utf8')).join('\n');
+assert.equal(/coffee/i.test(userFacingText), false, 'user-facing defaults or views still mention coffee');
+assert.match(readFileSync('src/views/Dashboard.tsx', 'utf8'), /hot chocolate/);
+assert.match(readFileSync('src/views/Dashboard.tsx', 'utf8'), /Hot Chocolate/);
+
 if (typeof globalThis.localStorage === 'undefined') {
   const memory = new Map<string, string>();
   Object.defineProperty(globalThis, 'localStorage', {
@@ -373,6 +396,10 @@ assert.equal(parentsHtml.includes('selected detail color'), false);
 assert.equal(kidsHtml.includes('line-color-trigger'), false);
 assert.equal(kidsHtml.includes('Color for '), false);
 assert.equal(kidsHtml.includes('--obs-accent'), true);
+assert.equal(kidsHtml.includes('hot chocolate'), true);
+assert.equal(parentsHtml.includes('hot chocolate'), true);
+assert.equal(/coffee/i.test(kidsHtml), false);
+assert.equal(/coffee/i.test(parentsHtml), false);
 
 const defaultBrielle = defaults.children.find((kid) => kid.id === 'brielle');
 assert.ok(defaultBrielle);
@@ -405,5 +432,78 @@ for (const item of fiveNotes) {
   assert.equal(fiveKidsHtml.includes(`--obs-accent:${item.color}`) || fiveKidsHtml.includes(`--obs-accent: ${item.color}`), true);
 }
 assert.equal(fiveKidsHtml.includes('Marvel trivia at breakfast'), false);
+
+const savedCoffeeMission = {
+  ...defaults,
+  familyName: 'Saved Hot Chocolate Family',
+  hotChocolateCups: undefined,
+  coffeeCups: 7,
+  children: defaults.children.map((kid) =>
+    kid.id === 'juliette'
+      ? {
+          ...kid,
+          name: 'Juliette Saved',
+          color: '#224466',
+          statusColor: '#335577',
+          detailsColor: '#446688',
+          observations: kid.observations.map((item, index) =>
+            index === 0 ? { ...item, text: 'Saved Juliette note stays put.', color: '#557799' } : item,
+          ),
+        }
+      : kid,
+  ),
+  statuses: defaults.statuses.map((row) =>
+    row.id === 'spirit'
+      ? {
+          ...row,
+          label: 'Coffee Levels',
+          value: 'Coffee',
+          options: ['Coffee', 'coffee', 'COFFEE', 'Coffee Levels', 'Warming Up'],
+        }
+      : row,
+  ),
+  messages: defaults.messages.map((message, index) =>
+    index === 0
+      ? { ...message, subject: 'Saved Santa cocoa letter', body: 'Keep the saved Santa letter on the workshop desk tonight.' }
+      : message,
+  ),
+};
+const migratedCoffee = sanitizeState(savedCoffeeMission);
+assert.equal(migratedCoffee.hotChocolateCups, 7);
+assert.equal('coffeeCups' in migratedCoffee, false);
+assert.equal(migratedCoffee.familyName, 'Saved Hot Chocolate Family');
+assert.equal(migratedCoffee.children.find((kid) => kid.id === 'juliette')?.name, 'Juliette Saved');
+assert.equal(migratedCoffee.children.find((kid) => kid.id === 'juliette')?.color, '#224466');
+assert.equal(migratedCoffee.children.find((kid) => kid.id === 'juliette')?.statusColor, '#335577');
+assert.equal(migratedCoffee.children.find((kid) => kid.id === 'juliette')?.detailsColor, '#446688');
+assert.equal(migratedCoffee.children.find((kid) => kid.id === 'juliette')?.observations[0]?.text, 'Saved Juliette note stays put.');
+assert.equal(migratedCoffee.children.find((kid) => kid.id === 'juliette')?.observations[0]?.color, '#557799');
+assert.equal(migratedCoffee.messages[0]?.subject, 'Saved Santa cocoa letter');
+assert.equal(migratedCoffee.messages[0]?.body, 'Keep the saved Santa letter on the workshop desk tonight.');
+assert.equal(migratedCoffee.statuses.find((row) => row.id === 'spirit')?.value, 'Hot Chocolate');
+assert.deepEqual(migratedCoffee.statuses.find((row) => row.id === 'spirit')?.options, [
+  'Hot Chocolate',
+  'hot chocolate',
+  'HOT CHOCOLATE',
+  'Hot Chocolate Levels',
+  'Warming Up',
+]);
+assert.equal(migratedCoffee.statuses.find((row) => row.id === 'parents')?.value, defaults.statuses.find((row) => row.id === 'parents')?.value);
+assert.equal(/coffee/i.test(JSON.stringify(migratedCoffee.statuses)), false);
+
+localStorage.setItem(STORAGE_KEY, JSON.stringify(savedCoffeeMission));
+const loadedCoffee = loadState();
+assert.equal(loadedCoffee.hotChocolateCups, 7);
+assert.equal(loadedCoffee.familyName, 'Saved Hot Chocolate Family');
+assert.equal(loadedCoffee.children.find((kid) => kid.id === 'juliette')?.name, 'Juliette Saved');
+assert.equal(loadedCoffee.messages[0]?.subject, 'Saved Santa cocoa letter');
+assert.equal(loadedCoffee.statuses.find((row) => row.id === 'spirit')?.value, 'Hot Chocolate');
+assert.equal(loadedCoffee.statuses.find((row) => row.id === 'spirit')?.options.includes('Hot Chocolate Levels'), true);
+const migratedKidsHtml = renderToStaticMarkup(createElement(StoreProvider, null, createElement(Dashboard, { parents: false })));
+assert.equal(migratedKidsHtml.includes('hot chocolate'), true);
+assert.equal(migratedKidsHtml.includes('7 cups'), true);
+assert.equal(migratedKidsHtml.includes('Juliette Saved'), true);
+assert.equal(migratedKidsHtml.includes('Hot Chocolate'), true);
+assert.equal(/coffee/i.test(migratedKidsHtml), false);
 
 console.log('logic checks passed');

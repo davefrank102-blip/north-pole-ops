@@ -371,7 +371,7 @@ export function createDefaultState(): AppState {
     messages: frankMessages(),
     notes: frankNotes(),
     shifts: frankShifts(),
-    coffeeCups: 4,
+    hotChocolateCups: 4,
     caneRate: 3,
     vacation: 'Denied',
     prefs: { snow: true },
