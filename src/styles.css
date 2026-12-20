@@ -426,8 +426,9 @@ button.status-row:hover { background: rgba(255, 255, 255, 0.05); }
   display: grid;
   grid-template-columns: minmax(140px, 1.05fr) minmax(160px, 0.95fr) minmax(180px, 1.7fr) minmax(72px, 110px);
   gap: 10px;
-  align-items: center;
+  align-items: start;
 }
+.nice-row > * { min-width: 0; }
 .parents .nice-head, .parents .nice-row {
   grid-template-columns: minmax(120px, 0.8fr) minmax(160px, 1fr) minmax(220px, 1.6fr) minmax(120px, 150px);
   align-items: start;
@@ -435,8 +436,9 @@ button.status-row:hover { background: rgba(255, 255, 255, 0.05); }
 .standing-edit input, .codename-edit, .gift-edit input, .obs-editor input { width: 100%; }
 .gift-edit { display: inline-flex; gap: 6px; align-items: center; }
 .gift-edit input[type='number'] { width: 64px; }
-.obs-editor { display: flex; flex-direction: column; gap: 6px; }
-.obs-line { display: flex; gap: 6px; align-items: center; }
+.obs-editor { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.obs-line { display: flex; gap: 6px; align-items: center; min-width: 0; }
+.obs-line input { min-width: 0; }
 .obs-line .btn.tiny { flex: 0 0 auto; }
 .line-color { position: relative; flex: 0 0 auto; }
 .line-color-trigger {
@@ -495,28 +497,47 @@ button.status-row:hover { background: rgba(255, 255, 255, 0.05); }
 .nice-row { padding: 8px; border-radius: 12px; cursor: pointer; }
 .nice-row:hover, .kid-block.open .nice-row { background: rgba(255, 255, 255, 0.04); }
 .who { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.who span { min-width: 0; overflow-wrap: anywhere; }
 .who small { color: var(--faint); font-weight: 650; }
 .standing {
   display: inline-flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 6px;
+  min-width: 0;
   color: #86efac;
   font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.04em;
+  overflow-wrap: anywhere;
 }
 .standing.watch { color: #f6c453; }
 .check-bubble {
   width: 18px;
   height: 18px;
+  flex: none;
   border-radius: 50%;
   background: var(--green-deep);
   color: white;
   display: grid;
   place-items: center;
 }
-.obs-list { margin: 0; padding: 0; list-style: none; font-size: 13px; line-height: 1.35; }
-.obs-list li { position: relative; padding-left: 12px; }
+.obs-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  line-height: 1.35;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+.obs-list li {
+  position: relative;
+  padding-left: 12px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .obs-list li::before {
   content: '';
   width: 6px;

@@ -257,8 +257,14 @@ assert.equal(dashboardSource.includes('LineColorPicker'), true);
 assert.equal(dashboardSource.includes('selected detail color'), false);
 assert.equal(dashboardSource.includes('Select a detail line'), false);
 assert.equal(dashboardSource.includes('selectedLines'), false);
-assert.match(dashboardSource, /recent\.map\(\(item\) => \{[\s\S]*<LineColorPicker/);
+assert.match(dashboardSource, /details\.map\(\(item\) => \{[\s\S]*<LineColorPicker/);
 assert.match(dashboardSource, /label=\{`\$\{child\.name\} status color`\}/);
+assert.equal(dashboardSource.includes('recentObservations'), false);
+assert.equal(dashboardSource.includes('recentObservations(child, 3)'), false);
+assert.equal(/slice\(\s*0\s*,\s*3\s*\)/.test(dashboardSource), false);
+const logicSource = readFileSync('src/lib/logic.ts', 'utf8');
+assert.equal(logicSource.includes('recentObservations'), false);
+assert.equal(/slice\(\s*0\s*,\s*3\s*\)/.test(logicSource), false);
 
 const sourceText = sourceFiles.map((path) => readFileSync(path, 'utf8')).join('\n');
 for (const banned of [
@@ -321,5 +327,37 @@ assert.equal(parentsHtml.includes('selected detail color'), false);
 assert.equal(kidsHtml.includes('line-color-trigger'), false);
 assert.equal(kidsHtml.includes('Color for '), false);
 assert.equal(kidsHtml.includes('--obs-accent'), true);
+
+const defaultBrielle = defaults.children.find((kid) => kid.id === 'brielle');
+assert.ok(defaultBrielle);
+assert.equal(defaultBrielle.observations.length > 3, true);
+for (const item of defaultBrielle.observations) {
+  assert.equal(kidsHtml.includes(item.text), true, `Kids View hid a default Brielle observation: ${item.text}`);
+}
+
+const fiveNotes: Observation[] = [
+  { id: 'obs-five-1', text: 'Five-note line one: packed the cocoa tray.', tone: 'positive', at: '2026-12-18T16:00:00.000Z', color: '#67e8f9' },
+  { id: 'obs-five-2', text: 'Five-note line two: bedroom still needs a look.', tone: 'review', at: '2026-12-18T15:00:00.000Z', color: '#f0c14a' },
+  { id: 'obs-five-3', text: 'Five-note line three: shared the last candy cane.', tone: 'positive', at: '2026-12-18T14:00:00.000Z', color: '#f9a8d4' },
+  { id: 'obs-five-4', text: 'Five-note line four: hung stockings without being asked.', tone: 'positive', at: '2026-12-18T13:00:00.000Z', color: '#86efac' },
+  { id: 'obs-five-5', text: 'Five-note line five: whispered instead of shouting.', tone: 'positive', at: '2026-12-18T12:00:00.000Z', color: '#c4b5fd' },
+];
+const fiveNoteState = {
+  ...defaults,
+  children: defaults.children.map((kid) => (kid.id === 'brielle' ? { ...kid, observations: fiveNotes } : kid)),
+};
+localStorage.setItem('north-pole-ops.v2', JSON.stringify(fiveNoteState));
+const fiveKidsHtml = renderToStaticMarkup(createElement(StoreProvider, null, createElement(Dashboard, { parents: false })));
+const fiveParentsHtml = renderToStaticMarkup(createElement(StoreProvider, null, createElement(Dashboard, { parents: true })));
+assert.equal((fiveKidsHtml.match(/Five-note line /g) ?? []).length, 5);
+assert.equal((fiveParentsHtml.match(/aria-label="Observation for Brielle"/g) ?? []).length, 5);
+let previousIndex = -1;
+for (const item of fiveNotes) {
+  const index = fiveKidsHtml.indexOf(item.text);
+  assert.equal(index > previousIndex, true, `Kids View missed or reordered ${item.text}`);
+  previousIndex = index;
+  assert.equal(fiveKidsHtml.includes(`--obs-accent:${item.color}`) || fiveKidsHtml.includes(`--obs-accent: ${item.color}`), true);
+}
+assert.equal(fiveKidsHtml.includes('Marvel trivia at breakfast'), false);
 
 console.log('logic checks passed');
