@@ -2,32 +2,27 @@ import { useState, type FormEvent } from 'react';
 import { Ornament, PetIcon, ScorePill } from '../components/Bits';
 import { ColorPicker } from '../components/ColorPicker';
 import { Icon } from '../components/Icons';
+import { LineColorPicker } from '../components/LineColorPicker';
 import { MessagePane } from '../components/MessagePane';
 import { contrastInk, readableInk } from '../lib/colors';
 import { displayScore, formatNum, nameList, paySummary, recentObservations, standingLooksListed, statusTone } from '../lib/logic';
-import { clearObservationLine, observationColor, selectObservationLine } from '../lib/observations';
+import { observationColor } from '../lib/observations';
 import { useStore } from '../store';
 
 export function Dashboard({ parents }: { parents: boolean }) {
   const { state, setStatus, setGift, addObservation, updateObservation, removeObservation, setObservationColor, setChildReport, updateChild } =
     useStore();
   const [drafts, setDrafts] = useState<Record<string, string>>({});
-  const [selectedLines, setSelectedLines] = useState<Record<string, string>>({});
   const names = nameList(state.children.map((child) => child.name));
   const unread = state.messages.filter((message) => message.unread).length;
   const payroll = paySummary(state.shifts, state.caneRate);
-
-  const selectLine = (childId: string, observationId: string) => {
-    setSelectedLines((current) => selectObservationLine(current, childId, observationId));
-  };
 
   const addNote = (childId: string, event: FormEvent) => {
     event.preventDefault();
     const text = (drafts[childId] ?? '').trim();
     if (!text) return;
-    const observationId = addObservation(childId, text, 'positive', false);
+    addObservation(childId, text, 'positive', false);
     setDrafts((current) => ({ ...current, [childId]: '' }));
-    if (observationId) selectLine(childId, observationId);
   };
 
   return (
@@ -135,8 +130,6 @@ export function Dashboard({ parents }: { parents: boolean }) {
             const listed = standingLooksListed(child.standing);
             const recent = parents ? child.observations : recentObservations(child, 3);
             const statusInk = readableInk(child.statusColor);
-            const selectedId = selectedLines[child.id];
-            const selectedObservation = child.observations.find((item) => item.id === selectedId) ?? null;
             return (
               <div key={child.id} className="kid-block">
                 <div className="nice-row">
@@ -175,30 +168,24 @@ export function Dashboard({ parents }: { parents: boolean }) {
                       {recent.map((item) => {
                         const lineColor = observationColor(item, child.detailsColor);
                         const lineInk = readableInk(lineColor);
-                        const selected = selectedId === item.id;
                         return (
-                          <div
-                            key={item.id}
-                            className={selected ? 'obs-line selected' : 'obs-line'}
-                            aria-current={selected ? 'true' : undefined}
-                            onClick={() => selectLine(child.id, item.id)}
-                          >
+                          <div key={item.id} className="obs-line">
                             <input
                               value={item.text}
                               maxLength={280}
                               aria-label={`Observation for ${child.name}`}
                               style={{ color: lineInk, borderColor: lineColor }}
-                              onFocus={() => selectLine(child.id, item.id)}
                               onChange={(event) => updateObservation(child.id, item.id, event.target.value)}
+                            />
+                            <LineColorPicker
+                              label={`Color for ${child.name} detail: ${item.text}`}
+                              value={lineColor}
+                              onChange={(nextColor) => setObservationColor(child.id, item.id, nextColor)}
                             />
                             <button
                               type="button"
                               className="btn tiny danger"
-                              onClick={(event) => {
-                                event.stopPropagation();
-                                removeObservation(child.id, item.id);
-                                setSelectedLines((current) => clearObservationLine(current, child.id, item.id));
-                              }}
+                              onClick={() => removeObservation(child.id, item.id)}
                             >
                               Delete
                             </button>
@@ -217,15 +204,6 @@ export function Dashboard({ parents }: { parents: boolean }) {
                           Add
                         </button>
                       </form>
-                      {selectedObservation ? (
-                        <ColorPicker
-                          label={`${child.name} selected detail color`}
-                          value={observationColor(selectedObservation, child.detailsColor)}
-                          onChange={(nextColor) => setObservationColor(child.id, selectedObservation.id, nextColor)}
-                        />
-                      ) : (
-                        <p className="obs-color-hint">Select a detail line, then pick its color.</p>
-                      )}
                     </div>
                   ) : (
                     <ul className="obs-list">

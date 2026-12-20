@@ -23,10 +23,8 @@ import {
 import {
   applyObservationColor,
   applyObservationText,
-  clearObservationLine,
   defaultObservationColor,
   observationColor,
-  selectObservationLine,
 } from '../src/lib/observations.ts';
 import { sanitizeState } from '../src/lib/storage.ts';
 import type { Child, Observation, StatusRow } from '../src/types.ts';
@@ -220,14 +218,30 @@ const lineNotes: Observation[] = [
 assert.equal(defaultObservationColor(), '#86efac');
 assert.equal(defaultObservationColor('#fda4af'), '#fda4af');
 assert.equal(observationColor({ color: 'nope' }, '#67e8f9'), '#67e8f9');
-assert.deepEqual(selectObservationLine({}, 'brielle', 'obs-a'), { brielle: 'obs-a' });
-assert.deepEqual(selectObservationLine({ brielle: 'obs-a', dylan: 'obs-c' }, 'brielle', 'obs-b'), { brielle: 'obs-b', dylan: 'obs-c' });
-assert.deepEqual(clearObservationLine({ brielle: 'obs-a', dylan: 'obs-c' }, 'brielle', 'obs-a'), { dylan: 'obs-c' });
-assert.deepEqual(clearObservationLine({ brielle: 'obs-a' }, 'brielle', 'obs-b'), { brielle: 'obs-a' });
 assert.equal(applyObservationColor(lineNotes, 'obs-b', '#f9a8d4')[1]?.color, '#f9a8d4');
 assert.equal(applyObservationColor(lineNotes, 'obs-b', '#f9a8d4')[0]?.color, '#86efac');
 assert.equal(applyObservationText(lineNotes, 'obs-a', 'Updated note')[0]?.text, 'Updated note');
 assert.equal(applyObservationText(lineNotes, 'obs-a', 'Updated note')[1]?.text, 'Second note');
+
+const independent = sanitizeState({
+  children: [
+    {
+      id: 'brielle',
+      name: 'Brielle',
+      color: '#fb7185',
+      detailsColor: '#fda4af',
+      observations: [
+        { id: 'obs-a', text: 'First note', tone: 'positive', at: '2026-12-18T12:00:00.000Z', color: '#67e8f9' },
+        { id: 'obs-b', text: 'Second note', tone: 'review', at: '2026-12-18T11:00:00.000Z', color: '#f0c14a' },
+      ],
+    },
+  ],
+});
+assert.equal(independent.children[0]?.observations[0]?.color, '#67e8f9');
+assert.equal(independent.children[0]?.observations[1]?.color, '#f0c14a');
+const recoloredLines = applyObservationColor(independent.children[0]!.observations, 'obs-a', '#fb7185');
+assert.equal(recoloredLines[0]?.color, '#fb7185');
+assert.equal(recoloredLines[1]?.color, '#f0c14a');
 
 assert.ok(relativeLuminance('#1e293b') < 0.2);
 assert.ok(relativeLuminance(readableInk('#1e293b')) >= 0.42);
@@ -238,6 +252,14 @@ const sourceFiles = [
   'index.html',
   ...walk('src').filter((path) => /\.(ts|tsx|css)$/.test(path)),
 ];
+const dashboardSource = readFileSync('src/views/Dashboard.tsx', 'utf8');
+assert.equal(dashboardSource.includes('LineColorPicker'), true);
+assert.equal(dashboardSource.includes('selected detail color'), false);
+assert.equal(dashboardSource.includes('Select a detail line'), false);
+assert.equal(dashboardSource.includes('selectedLines'), false);
+assert.match(dashboardSource, /recent\.map\(\(item\) => \{[\s\S]*<LineColorPicker/);
+assert.match(dashboardSource, /label=\{`\$\{child\.name\} status color`\}/);
+
 const sourceText = sourceFiles.map((path) => readFileSync(path, 'utf8')).join('\n');
 for (const banned of [
   'AudioPlayer',
@@ -262,5 +284,42 @@ const kidsText = kidsViewFiles.map((path) => readFileSync(path, 'utf8')).join('\
 for (const banned of ['Parent Cooperation', 'this browser', 'Letters can be played', 'read it aloud']) {
   assert.equal(kidsText.includes(banned), false, `Kids View still mentions ${banned}`);
 }
+
+if (typeof globalThis.localStorage === 'undefined') {
+  const memory = new Map<string, string>();
+  Object.defineProperty(globalThis, 'localStorage', {
+    value: {
+      getItem: (key: string) => memory.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        memory.set(key, String(value));
+      },
+      removeItem: (key: string) => {
+        memory.delete(key);
+      },
+      clear: () => memory.clear(),
+      key: (index: number) => [...memory.keys()][index] ?? null,
+      get length() {
+        return memory.size;
+      },
+    },
+  });
+}
+
+const { createElement } = await import('react');
+const { renderToStaticMarkup } = await import('react-dom/server');
+const { StoreProvider } = await import('../src/store.tsx');
+const { Dashboard } = await import('../src/views/Dashboard.tsx');
+
+const parentsHtml = renderToStaticMarkup(createElement(StoreProvider, null, createElement(Dashboard, { parents: true })));
+const kidsHtml = renderToStaticMarkup(createElement(StoreProvider, null, createElement(Dashboard, { parents: false })));
+const observationInputs = parentsHtml.match(/aria-label="Observation for /g) ?? [];
+const lineTriggers = parentsHtml.match(/class="line-color-trigger"/g) ?? [];
+assert.equal(observationInputs.length > 0, true);
+assert.equal(lineTriggers.length, observationInputs.length);
+assert.equal((parentsHtml.match(/status color/g) ?? []).length >= 3, true);
+assert.equal(parentsHtml.includes('selected detail color'), false);
+assert.equal(kidsHtml.includes('line-color-trigger'), false);
+assert.equal(kidsHtml.includes('Color for '), false);
+assert.equal(kidsHtml.includes('--obs-accent'), true);
 
 console.log('logic checks passed');

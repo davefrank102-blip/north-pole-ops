@@ -57,7 +57,7 @@ function Shell() {
         event.preventDefault();
         setParents(true);
       }
-      if (event.key === 'Escape' && !document.querySelector('.modal-back')) {
+      if (event.key === 'Escape' && !document.querySelector('.modal-back, .line-color-popover')) {
         setParents(false);
         clearToasts();
       }
