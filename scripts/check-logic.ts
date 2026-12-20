@@ -293,6 +293,13 @@ const sourceFiles = [
   ...walk('src').filter((path) => /\.(ts|tsx|css)$/.test(path)),
 ];
 const dashboardSource = readFileSync('src/views/Dashboard.tsx', 'utf8');
+const stylesSource = readFileSync('src/styles.css', 'utf8');
+assert.equal(/font-style:\s*italic/.test(stylesSource), false);
+assert.match(stylesSource, /\.obs-list li \{[\s\S]*?font-style:\s*normal/);
+assert.match(stylesSource, /\.obs-list li\.review \{ font-style: normal; \}/);
+assert.match(stylesSource, /\.obs-line input \{ min-width: 0; font-style: normal; \}/);
+assert.equal(dashboardSource.includes('<em>'), false);
+assert.equal(dashboardSource.includes('<i>'), false);
 assert.equal(dashboardSource.includes('LineColorPicker'), true);
 assert.equal(dashboardSource.includes('selected detail color'), false);
 assert.equal(dashboardSource.includes('Select a detail line'), false);
