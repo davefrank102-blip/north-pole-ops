@@ -438,7 +438,7 @@ button.status-row:hover { background: rgba(255, 255, 255, 0.05); }
 .gift-edit input[type='number'] { width: 64px; }
 .obs-editor { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .obs-line { display: flex; gap: 6px; align-items: center; min-width: 0; }
-.obs-line input { min-width: 0; }
+.obs-line input { min-width: 0; font-style: normal; }
 .obs-line .btn.tiny { flex: 0 0 auto; }
 .line-color { position: relative; flex: 0 0 auto; }
 .line-color-trigger {
@@ -537,6 +537,7 @@ button.status-row:hover { background: rgba(255, 255, 255, 0.05); }
   padding-left: 12px;
   min-width: 0;
   overflow-wrap: anywhere;
+  font-style: normal;
 }
 .obs-list li::before {
   content: '';
@@ -548,7 +549,7 @@ button.status-row:hover { background: rgba(255, 255, 255, 0.05); }
   left: 0;
   top: 0.45em;
 }
-.obs-list li.review { font-style: italic; }
+.obs-list li.review { font-style: normal; }
 .obs-list li.review::before { background: var(--obs-accent, #f6c453); }
 .kid-colors {
   display: grid;
