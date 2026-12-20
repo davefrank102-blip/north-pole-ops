@@ -173,7 +173,7 @@ export function allObservations(children: Child[]): FlatObservation[] {
         ...observation,
         childId: child.id,
         childName: child.name,
-        color: child.color,
+        color: observation.color || child.color,
       })),
     )
     .sort((a, b) => Date.parse(b.at) - Date.parse(a.at));

@@ -1,5 +1,9 @@
 import { niceListStanding, overallScore } from './lib/logic';
-import type { AppState, Child, ElfPet, Note, SantaMessage, Shift, StatusRow } from './types';
+import type { AppState, Child, ElfPet, Note, Observation, SantaMessage, Shift, StatusRow } from './types';
+
+function withDetailColor(color: string, observations: Array<Omit<Observation, 'color'>>): Observation[] {
+  return observations.map((item) => ({ ...item, color }));
+}
 
 function hoursAgo(hours: number): string {
   return new Date(Date.now() - hours * 3_600_000).toISOString();
@@ -57,7 +61,7 @@ function frankChildren(): Child[] {
       role: 'Big sister',
       interests: 'Theater, singing, Marvel',
       traits: { kindness: 98, helpfulness: 97, bedtime: 94, cleanliness: 90, spirit: 100 },
-      observations: [
+      observations: withDetailColor('#fda4af', [
         {
           id: 'obs-brielle-room',
           text: 'Bedroom cleanliness — needs improvement.',
@@ -82,7 +86,7 @@ function frankChildren(): Child[] {
           tone: 'positive',
           at: hoursAgo(50),
         },
-      ],
+      ]),
       gift: {
         codename: 'Project Starlight',
         stage: 'In Production',
@@ -101,7 +105,7 @@ function frankChildren(): Child[] {
       role: 'Middle sibling',
       interests: 'Making things, helping',
       traits: { kindness: 98, helpfulness: 96, bedtime: 91, cleanliness: 88, spirit: 97 },
-      observations: [
+      observations: withDetailColor('#86efac', [
         {
           id: 'obs-juliette-talks',
           text: 'Sibling negotiations — under review.',
@@ -126,7 +130,7 @@ function frankChildren(): Child[] {
           tone: 'positive',
           at: hoursAgo(70),
         },
-      ],
+      ]),
       gift: {
         codename: 'Workshop Surprise #2',
         stage: 'Gift Wrapping',
@@ -145,7 +149,7 @@ function frankChildren(): Child[] {
       role: 'Youngest sibling',
       interests: 'Play, wonder, sharing',
       traits: { kindness: 99, helpfulness: 96, bedtime: 94, cleanliness: 96, spirit: 100 },
-      observations: [
+      observations: withDetailColor('#93c5fd', [
         {
           id: 'obs-dylan-room',
           text: 'Bedroom cleanliness — needs a little elf encouragement.',
@@ -164,7 +168,7 @@ function frankChildren(): Child[] {
           tone: 'positive',
           at: hoursAgo(42),
         },
-      ],
+      ]),
       gift: {
         codename: 'Cinnamon Comet',
         stage: 'Sleigh Loaded',
@@ -353,7 +357,7 @@ function frankPets(): ElfPet[] {
 
 export function createDefaultState(): AppState {
   return {
-    schema: 3,
+    schema: 4,
     familyName: 'Frank Family',
     location: 'Manasquan, NJ',
     scoutElf: 'Pennsy',

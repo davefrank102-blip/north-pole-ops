@@ -5,6 +5,7 @@ export type Observation = {
   text: string;
   tone: Tone;
   at: string;
+  color: string;
 };
 
 export type GiftStage =
@@ -101,7 +102,7 @@ export type Preferences = {
 };
 
 export type AppState = {
-  schema: 3;
+  schema: 4;
   familyName: string;
   location: string;
   scoutElf: string;

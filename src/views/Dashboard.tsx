@@ -5,21 +5,29 @@ import { Icon } from '../components/Icons';
 import { MessagePane } from '../components/MessagePane';
 import { contrastInk, readableInk } from '../lib/colors';
 import { displayScore, formatNum, nameList, paySummary, recentObservations, standingLooksListed, statusTone } from '../lib/logic';
+import { clearObservationLine, observationColor, selectObservationLine } from '../lib/observations';
 import { useStore } from '../store';
 
 export function Dashboard({ parents }: { parents: boolean }) {
-  const { state, setStatus, setGift, addObservation, updateObservation, removeObservation, setChildReport, updateChild } = useStore();
+  const { state, setStatus, setGift, addObservation, updateObservation, removeObservation, setObservationColor, setChildReport, updateChild } =
+    useStore();
   const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [selectedLines, setSelectedLines] = useState<Record<string, string>>({});
   const names = nameList(state.children.map((child) => child.name));
   const unread = state.messages.filter((message) => message.unread).length;
   const payroll = paySummary(state.shifts, state.caneRate);
+
+  const selectLine = (childId: string, observationId: string) => {
+    setSelectedLines((current) => selectObservationLine(current, childId, observationId));
+  };
 
   const addNote = (childId: string, event: FormEvent) => {
     event.preventDefault();
     const text = (drafts[childId] ?? '').trim();
     if (!text) return;
-    addObservation(childId, text, 'positive', false);
+    const observationId = addObservation(childId, text, 'positive', false);
     setDrafts((current) => ({ ...current, [childId]: '' }));
+    if (observationId) selectLine(childId, observationId);
   };
 
   return (
@@ -127,7 +135,8 @@ export function Dashboard({ parents }: { parents: boolean }) {
             const listed = standingLooksListed(child.standing);
             const recent = parents ? child.observations : recentObservations(child, 3);
             const statusInk = readableInk(child.statusColor);
-            const detailsInk = readableInk(child.detailsColor);
+            const selectedId = selectedLines[child.id];
+            const selectedObservation = child.observations.find((item) => item.id === selectedId) ?? null;
             return (
               <div key={child.id} className="kid-block">
                 <div className="nice-row">
@@ -162,21 +171,40 @@ export function Dashboard({ parents }: { parents: boolean }) {
                     </div>
                   )}
                   {parents ? (
-                    <div className="obs-editor" style={{ color: detailsInk }}>
-                      {recent.map((item) => (
-                        <div key={item.id} className="obs-line">
-                          <input
-                            value={item.text}
-                            maxLength={280}
-                            aria-label={`Observation for ${child.name}`}
-                            style={{ color: detailsInk, borderColor: child.detailsColor }}
-                            onChange={(event) => updateObservation(child.id, item.id, event.target.value)}
-                          />
-                          <button type="button" className="btn tiny danger" onClick={() => removeObservation(child.id, item.id)}>
-                            Delete
-                          </button>
-                        </div>
-                      ))}
+                    <div className="obs-editor">
+                      {recent.map((item) => {
+                        const lineColor = observationColor(item, child.detailsColor);
+                        const lineInk = readableInk(lineColor);
+                        const selected = selectedId === item.id;
+                        return (
+                          <div
+                            key={item.id}
+                            className={selected ? 'obs-line selected' : 'obs-line'}
+                            aria-current={selected ? 'true' : undefined}
+                            onClick={() => selectLine(child.id, item.id)}
+                          >
+                            <input
+                              value={item.text}
+                              maxLength={280}
+                              aria-label={`Observation for ${child.name}`}
+                              style={{ color: lineInk, borderColor: lineColor }}
+                              onFocus={() => selectLine(child.id, item.id)}
+                              onChange={(event) => updateObservation(child.id, item.id, event.target.value)}
+                            />
+                            <button
+                              type="button"
+                              className="btn tiny danger"
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                removeObservation(child.id, item.id);
+                                setSelectedLines((current) => clearObservationLine(current, child.id, item.id));
+                              }}
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        );
+                      })}
                       <form className="obs-line" onSubmit={(event) => addNote(child.id, event)}>
                         <input
                           value={drafts[child.id] ?? ''}
@@ -189,18 +217,31 @@ export function Dashboard({ parents }: { parents: boolean }) {
                           Add
                         </button>
                       </form>
+                      {selectedObservation ? (
+                        <ColorPicker
+                          label={`${child.name} selected detail color`}
+                          value={observationColor(selectedObservation, child.detailsColor)}
+                          onChange={(nextColor) => setObservationColor(child.id, selectedObservation.id, nextColor)}
+                        />
+                      ) : (
+                        <p className="obs-color-hint">Select a detail line, then pick its color.</p>
+                      )}
                     </div>
                   ) : (
-                    <ul
-                      className="obs-list"
-                      style={{ color: detailsInk, ['--obs-accent' as string]: child.detailsColor }}
-                    >
+                    <ul className="obs-list">
                       {recent.length === 0 ? <li>The elves are still watching.</li> : null}
-                      {recent.map((item) => (
-                        <li key={item.id} className={item.tone === 'review' ? 'review' : ''}>
-                          {item.text}
-                        </li>
-                      ))}
+                      {recent.map((item) => {
+                        const lineColor = observationColor(item, child.detailsColor);
+                        return (
+                          <li
+                            key={item.id}
+                            className={item.tone === 'review' ? 'review' : ''}
+                            style={{ color: readableInk(lineColor), ['--obs-accent' as string]: lineColor }}
+                          >
+                            {item.text}
+                          </li>
+                        );
+                      })}
                     </ul>
                   )}
                   {parents ? (
@@ -234,11 +275,6 @@ export function Dashboard({ parents }: { parents: boolean }) {
                       label={`${child.name} status color`}
                       value={child.statusColor}
                       onChange={(statusColor) => updateChild(child.id, { statusColor })}
-                    />
-                    <ColorPicker
-                      label={`${child.name} details color`}
-                      value={child.detailsColor}
-                      onChange={(detailsColor) => updateChild(child.id, { detailsColor })}
                     />
                   </div>
                 ) : null}

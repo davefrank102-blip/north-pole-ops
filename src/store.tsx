@@ -5,6 +5,7 @@ import { clamp, nudgeTraits, cycleValue, uid } from './lib/logic';
 import { loadState, saveState } from './lib/storage';
 import { applyLetterPatch, createLetter, type LetterDraft, type LetterPatch } from './lib/letters';
 import { normalizeHex } from './lib/colors';
+import { applyObservationColor, applyObservationText, defaultObservationColor } from './lib/observations';
 import { ELF_PET_KINDS, type AppState, type Child, type ElfPet, type Gift, type Note, type NoteKind, type Shift, type Tone, type Traits } from './types';
 
 export type Toast = { id: string; text: string };
@@ -24,13 +25,14 @@ type StoreValue = {
   setStatus: (id: string, value: string, commit?: boolean) => void;
   nudgeChild: (id: string, delta: number) => void;
   setTraits: (id: string, traits: Traits) => void;
-  addObservation: (childId: string, text: string, tone: Tone, updateScore: boolean) => void;
+  addObservation: (childId: string, text: string, tone: Tone, updateScore: boolean) => string | null;
   removeObservation: (childId: string, observationId: string) => void;
   setGift: (id: string, patch: Partial<Gift>) => void;
   addChild: () => string;
   updateChild: (id: string, patch: Partial<Pick<Child, 'name' | 'age' | 'color' | 'statusColor' | 'detailsColor' | 'role' | 'interests'>>) => void;
   setChildReport: (id: string, patch: { score?: number; standing?: string }) => void;
   updateObservation: (childId: string, observationId: string, text: string) => void;
+  setObservationColor: (childId: string, observationId: string, color: string) => void;
   removeChild: (id: string) => void;
   markRead: (id: string) => void;
   markAllRead: () => void;
@@ -134,12 +136,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const addObservation = useCallback(
     (childId: string, body: string, tone: Tone, updateScore: boolean) => {
       const clean = body.trim().slice(0, 280);
-      if (!clean) return;
-      const observation = { id: uid('obs'), text: clean, tone, at: new Date().toISOString() };
+      if (!clean) return null;
+      const observationId = uid('obs');
       setState((current) => ({
         ...current,
         children: current.children.map((child) => {
           if (child.id !== childId) return child;
+          const observation = {
+            id: observationId,
+            text: clean,
+            tone,
+            at: new Date().toISOString(),
+            color: defaultObservationColor(child.detailsColor),
+          };
           return {
             ...child,
             traits: updateScore ? nudgeTraits(child.traits, tone === 'positive' ? 1 : -1) : child.traits,
@@ -148,19 +157,33 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         }),
       }));
       toast(tone === 'positive' ? 'Nice List note filed.' : 'Elf review note filed.');
+      return observationId;
     },
     [toast],
   );
 
   const updateObservation = useCallback((childId: string, observationId: string, text: string) => {
-    const clean = text.slice(0, 280);
     setState((current) => ({
       ...current,
       children: current.children.map((child) =>
         child.id === childId
           ? {
               ...child,
-              observations: child.observations.map((item) => (item.id === observationId ? { ...item, text: clean } : item)),
+              observations: applyObservationText(child.observations, observationId, text),
+            }
+          : child,
+      ),
+    }));
+  }, []);
+
+  const setObservationColor = useCallback((childId: string, observationId: string, color: string) => {
+    setState((current) => ({
+      ...current,
+      children: current.children.map((child) =>
+        child.id === childId
+          ? {
+              ...child,
+              observations: applyObservationColor(child.observations, observationId, color),
             }
           : child,
       ),
@@ -455,6 +478,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       updateChild,
       setChildReport,
       updateObservation,
+      setObservationColor,
       removeChild,
       markRead,
       markAllRead,
@@ -495,6 +519,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       updateChild,
       setChildReport,
       updateObservation,
+      setObservationColor,
       removeChild,
       markRead,
       markAllRead,
