@@ -19,7 +19,7 @@ function daysAgoAt(days: number, hour: number): string {
 const statuses: StatusRow[] = [
   {
     id: 'parents',
-    label: 'Cover Cooperation',
+    label: 'Parent Cooperation',
     value: 'Excellent',
     options: ['Excellent', 'Outstanding', 'Very Good', 'Good', 'Needs a Cookie'],
   },

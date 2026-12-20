@@ -127,7 +127,7 @@ assert.equal(fromDateTimeLocal(''), null);
 
 const defaults = createDefaultState();
 assert.equal(defaults.schema, 4);
-assert.equal(defaults.statuses[0]?.label, 'Cover Cooperation');
+assert.equal(defaults.statuses[0]?.label, 'Parent Cooperation');
 assert.equal(defaults.messages.every((message) => message.signature === 'Santa'), true);
 assert.equal(
   defaults.children.every((kid) => kid.statusColor.startsWith('#') && kid.detailsColor.startsWith('#')),
@@ -178,6 +178,46 @@ const recolored = sanitizeState({
 });
 assert.equal(recolored.children.find((kid) => kid.id === 'dylan')?.statusColor, '#f0c14a');
 assert.equal(recolored.children.find((kid) => kid.id === 'dylan')?.detailsColor, '#67e8f9');
+
+const savedCover = sanitizeState({
+  ...defaults,
+  familyName: 'Saved Frank Family',
+  children: defaults.children.map((kid) =>
+    kid.id === 'brielle'
+      ? {
+          ...kid,
+          name: 'Brielle Saved',
+          color: '#112233',
+          statusColor: '#445566',
+          detailsColor: '#778899',
+          observations: kid.observations.map((item, index) =>
+            index === 0 ? { ...item, text: 'Saved bedroom note stays put.', color: '#aabbcc' } : item,
+          ),
+        }
+      : kid,
+  ),
+  statuses: defaults.statuses.map((row) =>
+    row.id === 'parents' ? { ...row, label: 'Cover Cooperation', value: 'Outstanding' } : row,
+  ),
+  messages: defaults.messages.map((message, index) =>
+    index === 0
+      ? { ...message, subject: 'Saved Santa letter', body: 'Keep the saved letter on the workshop desk tonight.' }
+      : message,
+  ),
+});
+assert.equal(savedCover.statuses[0]?.id, 'parents');
+assert.equal(savedCover.statuses[0]?.label, 'Parent Cooperation');
+assert.equal(savedCover.statuses[0]?.value, 'Outstanding');
+assert.equal(savedCover.familyName, 'Saved Frank Family');
+assert.equal(savedCover.children.find((kid) => kid.id === 'brielle')?.name, 'Brielle Saved');
+assert.equal(savedCover.children.find((kid) => kid.id === 'brielle')?.color, '#112233');
+assert.equal(savedCover.children.find((kid) => kid.id === 'brielle')?.statusColor, '#445566');
+assert.equal(savedCover.children.find((kid) => kid.id === 'brielle')?.detailsColor, '#778899');
+assert.equal(savedCover.children.find((kid) => kid.id === 'brielle')?.observations[0]?.text, 'Saved bedroom note stays put.');
+assert.equal(savedCover.children.find((kid) => kid.id === 'brielle')?.observations[0]?.color, '#aabbcc');
+assert.equal(savedCover.messages[0]?.subject, 'Saved Santa letter');
+assert.equal(savedCover.messages[0]?.body, 'Keep the saved letter on the workshop desk tonight.');
+assert.equal(savedCover.statuses.find((row) => row.id === 'siblings')?.value, defaults.statuses.find((row) => row.id === 'siblings')?.value);
 
 const stringNotes = sanitizeState({
   children: [
@@ -278,7 +318,6 @@ for (const banned of [
   'read it aloud',
   "Santa's volume",
   'voice recording',
-  'Parent Cooperation',
   'The mission on this browser',
 ]) {
   assert.equal(sourceText.includes(banned), false, `found banned text: ${banned}`);
@@ -287,7 +326,7 @@ assert.equal(sourceFiles.some((path) => path.endsWith('AudioPlayer.tsx') || path
 
 const kidsViewFiles = ['src/App.tsx', 'src/views/Dashboard.tsx', 'src/components/Header.tsx', 'src/components/MessagePane.tsx', 'src/defaults.ts', 'index.html'];
 const kidsText = kidsViewFiles.map((path) => readFileSync(path, 'utf8')).join('\n');
-for (const banned of ['Parent Cooperation', 'this browser', 'Letters can be played', 'read it aloud']) {
+for (const banned of ['this browser', 'Letters can be played', 'read it aloud']) {
   assert.equal(kidsText.includes(banned), false, `Kids View still mentions ${banned}`);
 }
 
