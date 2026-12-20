@@ -160,10 +160,6 @@ export function stageIndex(stage: string): number {
   return index < 0 ? 0 : index;
 }
 
-export function recentObservations(child: Child, count = 3): Observation[] {
-  return [...child.observations].sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, count);
-}
-
 export type FlatObservation = Observation & { childId: string; childName: string; color: string };
 
 export function allObservations(children: Child[]): FlatObservation[] {

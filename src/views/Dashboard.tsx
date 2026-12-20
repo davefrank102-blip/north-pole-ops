@@ -5,7 +5,7 @@ import { Icon } from '../components/Icons';
 import { LineColorPicker } from '../components/LineColorPicker';
 import { MessagePane } from '../components/MessagePane';
 import { contrastInk, readableInk } from '../lib/colors';
-import { displayScore, formatNum, nameList, paySummary, recentObservations, standingLooksListed, statusTone } from '../lib/logic';
+import { displayScore, formatNum, nameList, paySummary, standingLooksListed, statusTone } from '../lib/logic';
 import { observationColor } from '../lib/observations';
 import { useStore } from '../store';
 
@@ -128,7 +128,7 @@ export function Dashboard({ parents }: { parents: boolean }) {
           {state.children.map((child) => {
             const score = displayScore(child);
             const listed = standingLooksListed(child.standing);
-            const recent = parents ? child.observations : recentObservations(child, 3);
+            const details = child.observations;
             const statusInk = readableInk(child.statusColor);
             return (
               <div key={child.id} className="kid-block">
@@ -165,7 +165,7 @@ export function Dashboard({ parents }: { parents: boolean }) {
                   )}
                   {parents ? (
                     <div className="obs-editor">
-                      {recent.map((item) => {
+                      {details.map((item) => {
                         const lineColor = observationColor(item, child.detailsColor);
                         const lineInk = readableInk(lineColor);
                         return (
@@ -207,8 +207,8 @@ export function Dashboard({ parents }: { parents: boolean }) {
                     </div>
                   ) : (
                     <ul className="obs-list">
-                      {recent.length === 0 ? <li>The elves are still watching.</li> : null}
-                      {recent.map((item) => {
+                      {details.length === 0 ? <li>The elves are still watching.</li> : null}
+                      {details.map((item) => {
                         const lineColor = observationColor(item, child.detailsColor);
                         return (
                           <li
