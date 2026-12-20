@@ -235,8 +235,14 @@ function sanitizeStatuses(input: unknown, base: StatusRow[]): StatusRow[] {
       ? found.options.filter((option): option is string => typeof option === 'string').map((option) => option.trim().slice(0, 60)).filter(Boolean).slice(0, 8)
       : row.options;
     const withValue = options.includes(value) ? options : [...options, value].slice(0, 8);
-    return { ...row, value, options: withValue.length > 0 ? withValue : row.options };
+    return { ...row, label: migratedStatusLabel(row, found.label), value, options: withValue.length > 0 ? withValue : row.options };
   });
+}
+
+function migratedStatusLabel(row: StatusRow, saved: unknown): string {
+  const label = typeof saved === 'string' ? saved.trim() : '';
+  if (row.id === 'parents' && label === 'Cover Cooperation') return row.label;
+  return row.label;
 }
 
 function sanitizeVacation(value: unknown): AppState['vacation'] {
