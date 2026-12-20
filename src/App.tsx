@@ -25,7 +25,7 @@ class Boundary extends Component<{ children: ReactNode }, BoundaryState> {
     return (
       <div className="boom">
         <h1>The workshop snowed in a glitch.</h1>
-        <p>The mission on this browser can start over.</p>
+        <p>The workshop can reset this mission log.</p>
         <button
           type="button"
           className="btn primary"

@@ -1,12 +1,14 @@
 import { useState, type FormEvent } from 'react';
 import { Ornament, PetIcon, ScorePill } from '../components/Bits';
+import { ColorPicker } from '../components/ColorPicker';
 import { Icon } from '../components/Icons';
 import { MessagePane } from '../components/MessagePane';
+import { contrastInk, readableInk } from '../lib/colors';
 import { displayScore, formatNum, nameList, paySummary, recentObservations, standingLooksListed, statusTone } from '../lib/logic';
 import { useStore } from '../store';
 
 export function Dashboard({ parents }: { parents: boolean }) {
-  const { state, setStatus, setGift, addObservation, updateObservation, removeObservation, setChildReport } = useStore();
+  const { state, setStatus, setGift, addObservation, updateObservation, removeObservation, setChildReport, updateChild } = useStore();
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const names = nameList(state.children.map((child) => child.name));
   const unread = state.messages.filter((message) => message.unread).length;
@@ -114,7 +116,7 @@ export function Dashboard({ parents }: { parents: boolean }) {
         </header>
         <div className="card-b">
           <div className="nice-head">
-            <span>Child</span>
+            <span>Name</span>
             <span>Nice List Status</span>
             <span>Recent Observations</span>
             <span>Overall</span>
@@ -124,6 +126,8 @@ export function Dashboard({ parents }: { parents: boolean }) {
             const score = displayScore(child);
             const listed = standingLooksListed(child.standing);
             const recent = parents ? child.observations : recentObservations(child, 3);
+            const statusInk = readableInk(child.statusColor);
+            const detailsInk = readableInk(child.detailsColor);
             return (
               <div key={child.id} className="kid-block">
                 <div className="nice-row">
@@ -140,14 +144,15 @@ export function Dashboard({ parents }: { parents: boolean }) {
                       <input
                         value={child.standing}
                         maxLength={48}
+                        style={{ color: statusInk, borderColor: child.statusColor }}
                         onChange={(event) => setChildReport(child.id, { standing: event.target.value })}
                         onBlur={(event) => setChildReport(child.id, { standing: event.target.value.trim() || 'ON THE NICE LIST' })}
                       />
                     </label>
                   ) : (
-                    <div className={listed ? 'standing' : 'standing watch'}>
+                    <div className={listed ? 'standing' : 'standing watch'} style={{ color: statusInk }}>
                       {listed ? (
-                        <span className="check-bubble">
+                        <span className="check-bubble" style={{ background: child.statusColor, color: contrastInk(child.statusColor) }}>
                           <Icon name="check" size={12} />
                         </span>
                       ) : (
@@ -157,13 +162,14 @@ export function Dashboard({ parents }: { parents: boolean }) {
                     </div>
                   )}
                   {parents ? (
-                    <div className="obs-editor">
+                    <div className="obs-editor" style={{ color: detailsInk }}>
                       {recent.map((item) => (
                         <div key={item.id} className="obs-line">
                           <input
                             value={item.text}
                             maxLength={280}
                             aria-label={`Observation for ${child.name}`}
+                            style={{ color: detailsInk, borderColor: child.detailsColor }}
                             onChange={(event) => updateObservation(child.id, item.id, event.target.value)}
                           />
                           <button type="button" className="btn tiny danger" onClick={() => removeObservation(child.id, item.id)}>
@@ -185,7 +191,10 @@ export function Dashboard({ parents }: { parents: boolean }) {
                       </form>
                     </div>
                   ) : (
-                    <ul className="obs-list">
+                    <ul
+                      className="obs-list"
+                      style={{ color: detailsInk, ['--obs-accent' as string]: child.detailsColor }}
+                    >
                       {recent.length === 0 ? <li>The elves are still watching.</li> : null}
                       {recent.map((item) => (
                         <li key={item.id} className={item.tone === 'review' ? 'review' : ''}>
@@ -219,6 +228,20 @@ export function Dashboard({ parents }: { parents: boolean }) {
                     <ScorePill score={score} />
                   )}
                 </div>
+                {parents ? (
+                  <div className="kid-colors">
+                    <ColorPicker
+                      label={`${child.name} status color`}
+                      value={child.statusColor}
+                      onChange={(statusColor) => updateChild(child.id, { statusColor })}
+                    />
+                    <ColorPicker
+                      label={`${child.name} details color`}
+                      value={child.detailsColor}
+                      onChange={(detailsColor) => updateChild(child.id, { detailsColor })}
+                    />
+                  </div>
+                ) : null}
               </div>
             );
           })}

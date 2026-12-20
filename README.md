@@ -13,6 +13,6 @@ npm run dev
 
 Open the local URL Vite prints. `npm run build` makes the production bundle, and `npm test` checks the countdown and Nice List math.
 
-The screen the children see is the operations center only: the Frank family, Pennsy, Bryant, Powder, Minty, the Nice List, Santa’s letters, gift preparation, and the elf work station. Letters can be played aloud.
+The screen the children see is the operations center only: the Frank family, Pennsy, Bryant, Powder, Minty, the Nice List, Santa’s letters, gift preparation, and the elf work station. Letters are read on the workshop desk.
 
 David and Kristen can open a hidden editing mode from the workshop seal or with Alt+Shift+P (Ctrl+Shift+P also works), then leave with Exit to Kids View or Esc. Edits save automatically.

@@ -1,31 +1,24 @@
 import { useEffect, useState } from 'react';
 import { formatStamp, teamAddress } from '../lib/logic';
+import { fromDateTimeLocal, toDateTimeLocal } from '../lib/letters';
 import { useStore } from '../store';
-import { AudioPlayer } from './AudioPlayer';
 import { Modal } from './Bits';
 import { Santa } from './Santa';
 
 export function MessagePane({ parents = false }: { parents?: boolean }) {
-  const { state, markRead, addMessage, updateMessage, removeMessage, setPrefs, toast } = useStore();
+  const { state, markRead, addMessage, updateMessage, removeMessage } = useStore();
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [editing, setEditing] = useState(false);
-  const [draftSubject, setDraftSubject] = useState('');
-  const [draftBody, setDraftBody] = useState('');
+  const [from, setFrom] = useState('Santa Claus');
   const [subject, setSubject] = useState('');
   const [body, setBody] = useState('');
+  const [signature, setSignature] = useState('Santa');
+  const [when, setWhen] = useState(() => toDateTimeLocal(new Date().toISOString()));
   const [error, setError] = useState('');
   const [pendingDelete, setPendingDelete] = useState(false);
   const selected = state.messages.find((message) => message.id === selectedId) ?? state.messages[0] ?? null;
-  useEffect(() => {
-    setEditing(false);
-    setError('');
-  }, [selected?.id]);
 
   useEffect(() => {
-    if (!parents) {
-      setEditing(false);
-      setPendingDelete(false);
-    }
+    if (!parents) setPendingDelete(false);
   }, [parents]);
 
   const choose = (id: string) => {
@@ -33,30 +26,28 @@ export function MessagePane({ parents = false }: { parents?: boolean }) {
     markRead(id);
   };
 
-  const saveEdit = () => {
-    if (!selected) return;
-    if (draftSubject.trim().length < 3 || draftBody.trim().length < 8) {
-      setError('Santa needs a subject and a real letter.');
-      return;
-    }
-    updateMessage(selected.id, { subject: draftSubject, body: draftBody });
-    setEditing(false);
-    toast('Letter updated.');
-  };
-
   const plant = () => {
     if (subject.trim().length < 3 || body.trim().length < 8) {
-      setError('Write a subject and a letter long enough to read aloud.');
+      setError('Santa needs a subject and a full letter.');
       return;
     }
-    addMessage(subject, body);
+    addMessage({
+      from,
+      subject,
+      body,
+      signature,
+      at: fromDateTimeLocal(when) ?? new Date().toISOString(),
+    });
     setSubject('');
     setBody('');
+    setFrom('Santa Claus');
+    setSignature('Santa');
+    setWhen(toDateTimeLocal(new Date().toISOString()));
     setError('');
   };
 
   return (
-    <div className="message-dock">
+    <div className={parents ? 'message-dock parents-dock' : 'message-dock'}>
       <div className="inbox-wrap">
         <div className="inbox">
           <div className="msg-list" role="listbox" aria-label="Messages from Santa">
@@ -87,11 +78,47 @@ export function MessagePane({ parents = false }: { parents?: boolean }) {
                     <Santa />
                   </div>
                   <div>
-                    {editing ? (
-                      <label className="field">
-                        <span>Subject</span>
-                        <input value={draftSubject} onChange={(event) => setDraftSubject(event.target.value)} maxLength={80} />
-                      </label>
+                    {parents ? (
+                      <div className="letter-edit-grid">
+                        <label className="field">
+                          <span>Sender</span>
+                          <input
+                            value={selected.from}
+                            maxLength={40}
+                            onChange={(event) => updateMessage(selected.id, { from: event.target.value })}
+                            onBlur={(event) => updateMessage(selected.id, { from: event.target.value }, true)}
+                          />
+                        </label>
+                        <label className="field">
+                          <span>Subject</span>
+                          <input
+                            value={selected.subject}
+                            maxLength={80}
+                            onChange={(event) => updateMessage(selected.id, { subject: event.target.value })}
+                            onBlur={(event) => updateMessage(selected.id, { subject: event.target.value }, true)}
+                          />
+                        </label>
+                        <label className="field">
+                          <span>Date and time</span>
+                          <input
+                            type="datetime-local"
+                            value={toDateTimeLocal(selected.at)}
+                            onChange={(event) => {
+                              const next = fromDateTimeLocal(event.target.value);
+                              if (next) updateMessage(selected.id, { at: next }, true);
+                            }}
+                          />
+                        </label>
+                        <label className="field">
+                          <span>Signature</span>
+                          <input
+                            value={selected.signature}
+                            maxLength={40}
+                            onChange={(event) => updateMessage(selected.id, { signature: event.target.value })}
+                            onBlur={(event) => updateMessage(selected.id, { signature: event.target.value }, true)}
+                          />
+                        </label>
+                      </div>
                     ) : (
                       <>
                         <p className="msg-kicker">{selected.from}</p>
@@ -101,47 +128,27 @@ export function MessagePane({ parents = false }: { parents?: boolean }) {
                     )}
                   </div>
                 </div>
-                {editing ? (
-                  <textarea rows={8} value={draftBody} onChange={(event) => setDraftBody(event.target.value)} maxLength={4000} />
+                {parents ? (
+                  <label className="field">
+                    <span>Greeting and letter</span>
+                    <textarea
+                      rows={8}
+                      value={selected.body}
+                      maxLength={4000}
+                      onChange={(event) => updateMessage(selected.id, { body: event.target.value })}
+                      onBlur={(event) => updateMessage(selected.id, { body: event.target.value }, true)}
+                    />
+                  </label>
                 ) : (
                   <div className="letter-sheet">
                     <p className="letter">{selected.body}</p>
-                    <p className="signature">Santa</p>
+                    <p className="signature">{selected.signature}</p>
                   </div>
                 )}
-                <AudioPlayer
-                  key={selected.id}
-                  text={`${selected.body.trim()}\n\nSanta Claus`}
-                  sound={state.prefs.sound}
-                  volume={state.prefs.volume}
-                  onVolume={(value) => setPrefs({ volume: value })}
-                />
                 {parents ? (
                   <div className="row-actions">
-                    {editing ? (
-                      <>
-                        <button type="button" className="btn primary" onClick={saveEdit}>
-                          Save letter
-                        </button>
-                        <button type="button" className="btn" onClick={() => setEditing(false)}>
-                          Cancel
-                        </button>
-                      </>
-                    ) : (
-                      <button
-                        type="button"
-                        className="btn"
-                        onClick={() => {
-                          setDraftSubject(selected.subject);
-                          setDraftBody(selected.body);
-                          setEditing(true);
-                        }}
-                      >
-                        Edit letter
-                      </button>
-                    )}
                     <button type="button" className="btn danger" onClick={() => setPendingDelete(true)}>
-                      Delete
+                      Delete letter
                     </button>
                   </div>
                 ) : null}
@@ -154,13 +161,27 @@ export function MessagePane({ parents = false }: { parents?: boolean }) {
       </div>
       {parents ? (
         <section className="parents-letter">
-          <p className="lede">Leave a new letter from Santa. It appears unread, and the play button reads it aloud.</p>
+          <p className="lede">File a new letter from Santa. It lands unread on the workshop desk.</p>
+          <div className="letter-edit-grid">
+            <label className="field">
+              <span>Sender</span>
+              <input value={from} onChange={(event) => setFrom(event.target.value)} maxLength={40} />
+            </label>
+            <label className="field">
+              <span>Subject</span>
+              <input value={subject} onChange={(event) => setSubject(event.target.value)} maxLength={80} placeholder="A note before breakfast" />
+            </label>
+            <label className="field">
+              <span>Date and time</span>
+              <input type="datetime-local" value={when} onChange={(event) => setWhen(event.target.value)} />
+            </label>
+            <label className="field">
+              <span>Signature</span>
+              <input value={signature} onChange={(event) => setSignature(event.target.value)} maxLength={40} />
+            </label>
+          </div>
           <label className="field">
-            <span>Subject</span>
-            <input value={subject} onChange={(event) => setSubject(event.target.value)} maxLength={80} placeholder="A note before breakfast" />
-          </label>
-          <label className="field">
-            <span>Letter</span>
+            <span>Greeting and letter</span>
             <textarea
               rows={4}
               value={body}
@@ -178,7 +199,7 @@ export function MessagePane({ parents = false }: { parents?: boolean }) {
       {pendingDelete && selected ? (
         <Modal
           title="Remove this letter?"
-          body={`“${selected.subject}” will leave the desk on this device.`}
+          body={`“${selected.subject}” will leave the workshop desk.`}
           confirmLabel="Delete letter"
           onClose={() => setPendingDelete(false)}
           onConfirm={() => {

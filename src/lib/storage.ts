@@ -1,5 +1,6 @@
 import { createDefaultState } from '../defaults';
 import { ELF_PET_KINDS, type AppState, type Child, type ElfPet, type ElfPetKind, type GiftStage, type Note, type NoteKind, type Observation, type SantaMessage, type Shift, type StatusRow, type Tone, type Traits } from '../types';
+import { normalizeHex } from './colors';
 import { GIFT_STAGES, clamp, niceListStanding, uid } from './logic';
 
 export const STORAGE_KEY = 'north-pole-ops.v2';
@@ -56,7 +57,7 @@ export function sanitizeState(input: unknown): AppState {
   const raw = input as Record<string, unknown>;
   const prefs = raw.prefs && typeof raw.prefs === 'object' ? (raw.prefs as Record<string, unknown>) : {};
   return {
-    schema: 2,
+    schema: 3,
     familyName: text(raw.familyName, base.familyName, 60),
     location: text(raw.location, base.location, 80),
     scoutElf: scoutName(raw, base.scoutElf),
@@ -75,8 +76,6 @@ export function sanitizeState(input: unknown): AppState {
     vacation: sanitizeVacation(raw.vacation),
     prefs: {
       snow: boolean(prefs.snow, base.prefs.snow),
-      sound: boolean(prefs.sound, base.prefs.sound),
-      volume: clamp(number(prefs.volume, base.prefs.volume), 0, 1),
     },
   };
 }
@@ -133,6 +132,8 @@ function sanitizeChild(input: unknown): Child | null {
     name,
     age: clamp(Math.round(number(raw.age, 6)), 0, 25),
     color: color(raw.color, '#fb7185'),
+    statusColor: color(raw.statusColor, '#86efac'),
+    detailsColor: color(raw.detailsColor, color(raw.color, '#86efac')),
     role: optionalText(raw.role, 48),
     interests: optionalText(raw.interests, 80),
     traits,
@@ -169,6 +170,7 @@ function sanitizeMessage(input: unknown): SantaMessage | null {
     from: text(raw.from, 'Santa Claus', 40),
     subject,
     body,
+    signature: text(raw.signature, 'Santa', 40),
     at: iso(raw.at),
     unread: raw.unread === true,
   };
@@ -247,8 +249,7 @@ function iso(value: unknown): string {
 
 function color(value: unknown, fallback: string): string {
   if (typeof value !== 'string') return fallback;
-  const trimmed = value.trim();
-  return /^#[0-9a-fA-F]{6}$/.test(trimmed) || /^#[0-9a-fA-F]{3}$/.test(trimmed) ? trimmed : fallback;
+  return normalizeHex(value, fallback);
 }
 
 function list<T>(value: unknown, map: (item: unknown) => T | null): T[] {
