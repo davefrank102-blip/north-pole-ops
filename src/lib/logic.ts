@@ -200,19 +200,6 @@ export function formatNum(value: number): string {
   return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
 }
 
-export function splitSentences(text: string): string[] {
-  const trimmed = text.replace(/\s+/g, ' ').trim();
-  if (!trimmed) return [];
-  const parts = trimmed.match(/[^.!?]+[.!?]+(?:["')\]]+)?|[^.!?]+$/g) ?? [trimmed];
-  const sentences = parts.map((part) => part.trim()).filter(Boolean);
-  return sentences.length > 0 ? sentences : [trimmed];
-}
-
-export function letterPreview(body: string): string {
-  const sentence = splitSentences(body)[0] ?? body;
-  return sentence.length > 92 ? `${sentence.slice(0, 90).trim()}…` : sentence;
-}
-
 export function uid(prefix: string): string {
   const rand = globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
   return `${prefix}-${rand}`;

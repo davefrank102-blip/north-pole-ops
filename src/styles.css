@@ -488,13 +488,53 @@ button.status-row:hover { background: rgba(255, 255, 255, 0.05); }
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--green);
+  background: var(--obs-accent, var(--green));
   position: absolute;
   left: 0;
   top: 0.45em;
 }
-.obs-list li.review { color: #f6d48a; }
-.obs-list li.review::before { background: #f6c453; }
+.obs-list li.review { opacity: 0.92; font-style: italic; }
+.obs-list li.review::before { background: var(--obs-accent, #f6c453); }
+.kid-colors {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  padding: 8px 8px 12px;
+}
+.color-picker { display: flex; flex-direction: column; gap: 6px; }
+.color-picker-label {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--faint);
+  font-weight: 700;
+}
+.swatch-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.swatch {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.18);
+  padding: 0;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25);
+}
+.swatch.on { border-color: #fff; box-shadow: 0 0 0 2px rgba(240, 193, 74, 0.7); }
+.swatch.custom {
+  position: relative;
+  overflow: hidden;
+  background:
+    conic-gradient(#fb7185, #f0c14a, #4ade80, #60a5fa, #c084fc, #fb7185);
+}
+.swatch.custom input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  padding: 0;
+}
 .score-pill {
   display: inline-grid;
   place-items: center;
@@ -571,46 +611,20 @@ button.status-row:hover { background: rgba(255, 255, 255, 0.05); }
 }
 .signature { margin: 8px 0 0; font-family: var(--script); font-size: 40px; line-height: 1; color: #f3d48a; }
 
-.player {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: 10px;
-  align-items: center;
-  padding: 8px;
-  border-radius: 14px;
-  background: rgba(0, 0, 0, 0.38);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-}
-.transport { display: flex; align-items: center; gap: 4px; }
-.icon-btn, .transport button {
-  width: 34px;
-  height: 34px;
-  border: 0;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  color: white;
-  background: rgba(255, 255, 255, 0.08);
-}
-.transport .play, .icon-btn.play {
-  width: 44px;
-  height: 44px;
-  background: linear-gradient(180deg, #ef4444, var(--red-deep));
-  box-shadow: 0 6px 16px rgba(217, 45, 32, 0.35);
-}
-.player-mid { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-.player-meta, .log-top, .gift-top, .gift-headline, .person-top, .switch-row, .rate-row, .pay-line {
+.log-top, .gift-top, .gift-headline, .person-top, .switch-row, .rate-row, .pay-line {
   display: flex;
   justify-content: space-between;
   gap: 10px;
   align-items: center;
 }
-.player-meta { color: var(--muted); font-size: 12px; }
-.time { font-variant-numeric: tabular-nums; color: white; }
-.volume { display: flex; align-items: center; gap: 6px; width: 118px; }
-.volume input, .seek, .trait input { width: 100%; accent-color: var(--green); }
-.volume input { accent-color: var(--gold); }
-.player-fallback { margin: 0; color: var(--muted); font-size: 13px; }
+.seek, .trait input { width: 100%; accent-color: var(--green); }
+.letter-edit-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 10px;
+}
+.msg-view .letter-edit-grid { grid-template-columns: 1fr; }
+.dash.parents .letter-top { grid-template-columns: 96px minmax(0, 1fr); }
 
 .gift-list, .elf-list { display: flex; flex-direction: column; gap: 10px; }
 .gift-row { display: flex; flex-direction: column; gap: 4px; }
@@ -766,7 +780,7 @@ input[type='text'], input[type='number'], input[type='date'], textarea, select, 
   padding: 9px 10px;
 }
 textarea { resize: vertical; min-height: 70px; }
-input[type='date'], select { color-scheme: dark; }
+input[type='date'], input[type='datetime-local'], select { color-scheme: dark; }
 input[type='color'] { height: 42px; padding: 4px; background: transparent; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 10px; }
 .btn {
   display: inline-flex;
@@ -897,7 +911,22 @@ input[type='color'] { height: 42px; padding: 4px; background: transparent; borde
 }
 .message-page { display: flex; flex-direction: column; gap: 14px; }
 .message-dock, .message-dock .inbox-wrap, .message-dock .inbox { height: 100%; min-height: 0; min-width: 0; width: 100%; }
-.message-dock { display: flex; flex: 1; overflow: hidden; }
+.message-dock { display: flex; flex-direction: column; flex: 1; overflow: hidden; }
+.message-dock .inbox-wrap { flex: 1; min-height: 0; }
+.parents-dock { overflow: visible; }
+.parents-dock .inbox-wrap, .parents-dock .inbox { height: auto; min-height: 320px; }
+.parents-letter { flex: none; }
+.dash.parents .messages {
+  min-height: 0;
+  overflow: visible;
+}
+.dash.parents .messages .card-b {
+  position: relative;
+  inset: auto;
+  overflow: visible;
+}
+.dash.parents .inbox { min-height: 420px; }
+.dash.parents .msg-view { max-height: none; }
 
 @keyframes twinkle {
   0%, 100% { opacity: 0.25; }
@@ -942,10 +971,9 @@ input[type='color'] { height: 42px; padding: 4px; background: transparent; borde
 }
 @container (max-width: 640px) {
   .inbox { grid-template-columns: 1fr; }
-  .msg-list { max-height: 220px; border-right: 0; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
+  .msg-list { max-height: 300px; border-right: 0; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
   .letter-top { grid-template-columns: 96px minmax(0, 1fr); }
-  .player { grid-template-columns: 1fr; }
-  .volume { width: 100%; }
+  .letter-edit-grid, .kid-colors { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 1080px) {
@@ -955,11 +983,14 @@ input[type='color'] { height: 42px; padding: 4px; background: transparent; borde
     grid-template-rows: none;
     height: auto;
   }
-  .messages { height: auto; }
+  .messages { height: auto; min-height: 720px; }
+  .dash.parents .messages { min-height: 0; }
   .person-grid, .note-grid, .split-page, .pay-layout { grid-template-columns: 1fr; }
   .sticky-card { position: static; }
 }
 @media (max-width: 760px) {
+  .messages { min-height: 820px; }
+  .dash.parents .messages { min-height: 0; }
   .app { height: auto; min-height: 100dvh; }
   .header .seal { width: 76px; height: 76px; }
   .content { overflow: visible; }

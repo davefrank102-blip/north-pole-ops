@@ -16,11 +16,6 @@ export type IconName =
   | 'spark'
   | 'warn'
   | 'check'
-  | 'play'
-  | 'pause'
-  | 'rewind'
-  | 'forward'
-  | 'volume'
   | 'plus'
   | 'download'
   | 'upload'
@@ -162,37 +157,6 @@ export function Icon({ name, size = 18 }: IconProps) {
       return (
         <svg {...props}>
           <path d="m5 12 5 5 9-10" />
-        </svg>
-      );
-    case 'play':
-      return (
-        <svg {...props} fill="currentColor" stroke="none">
-          <path d="M8 5.2v13.6l11-6.8L8 5.2z" />
-        </svg>
-      );
-    case 'pause':
-      return (
-        <svg {...props} fill="currentColor" stroke="none">
-          <path d="M7 5h3.2v14H7zM13.8 5H17v14h-3.2z" />
-        </svg>
-      );
-    case 'rewind':
-      return (
-        <svg {...props} fill="currentColor" stroke="none">
-          <path d="M11 7 5 12l6 5V7zM19 7l-6 5 6 5V7z" />
-        </svg>
-      );
-    case 'forward':
-      return (
-        <svg {...props} fill="currentColor" stroke="none">
-          <path d="m13 7 6 5-6 5V7zM5 7l6 5-6 5V7z" />
-        </svg>
-      );
-    case 'volume':
-      return (
-        <svg {...props}>
-          <path d="M4 10h3.2L12 6.2v11.6L7.2 14H4z" />
-          <path d="M16 9.2a4 4 0 0 1 0 5.6M18.4 7a7 7 0 0 1 0 10" />
         </svg>
       );
     case 'plus':

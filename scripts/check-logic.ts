@@ -1,5 +1,9 @@
 import assert from 'node:assert/strict';
-import type { Child, StatusRow } from '../src/types.ts';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { createDefaultState } from '../src/defaults.ts';
+import { contrastInk, readableInk, relativeLuminance } from '../src/lib/colors.ts';
+import { applyLetterPatch, createLetter, fromDateTimeLocal, toDateTimeLocal } from '../src/lib/letters.ts';
 import {
   autoAssignment,
   countdownLabel,
@@ -14,12 +18,20 @@ import {
   nudgeTraits,
   overallScore,
   paySummary,
-  splitSentences,
   statusTone,
 } from '../src/lib/logic.ts';
+import { sanitizeState } from '../src/lib/storage.ts';
+import type { Child, StatusRow } from '../src/types.ts';
 
 function squash(value: string): string {
   return value.replace(/\s+/g, ' ').trim();
+}
+
+function walk(dir: string): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const path = join(dir, name);
+    return statSync(path).isDirectory() ? walk(path) : [path];
+  });
 }
 
 const december = new Date(2026, 11, 18, 15, 0, 0);
@@ -38,7 +50,6 @@ assert.equal(
   'Pennsy & the Elf Pets Team (Bryant, Powder & Minty)',
 );
 assert.equal(nameList(['Brielle']), 'Brielle');
-assert.equal(splitSentences('Hello there. How are you? Great!').length, 3);
 assert.equal(statusTone('Requires Further Review'), 'warn');
 assert.equal(statusTone('ACTIVE'), 'good');
 assert.equal(niceListStanding(96).label, 'ON THE NICE LIST');
@@ -71,5 +82,125 @@ assert.equal(parsed.getFullYear(), 2026);
 assert.equal(parsed.getMonth(), 11);
 assert.equal(parsed.getDate(), 18);
 assert.equal(fromDateInput('2026-02-31'), null);
+
+const created = createLetter({
+  from: 'Santa Claus',
+  subject: 'A cocoa reminder',
+  body: 'Pennsy, keep the midnight cocoa warm and the reports honest.',
+  signature: 'Santa',
+  at: '2026-12-18T21:15:00.000Z',
+});
+assert.ok(created);
+assert.equal(created?.from, 'Santa Claus');
+assert.equal(created?.subject, 'A cocoa reminder');
+assert.equal(created?.signature, 'Santa');
+assert.equal(created?.unread, true);
+assert.equal(createLetter({ subject: 'Hi', body: 'Too short' }), null);
+
+const edited = applyLetterPatch(
+  created!,
+  {
+    from: 'Mrs. Claus',
+    subject: 'Updated cocoa reminder',
+    body: 'Pennsy, Bryant, Powder, and Minty: file the bedtime notes before dawn.',
+    signature: 'Mrs. Claus',
+    at: '2026-12-19T04:00:00.000Z',
+  },
+  true,
+);
+assert.equal(edited.from, 'Mrs. Claus');
+assert.equal(edited.subject, 'Updated cocoa reminder');
+assert.equal(edited.signature, 'Mrs. Claus');
+assert.equal(edited.at, '2026-12-19T04:00:00.000Z');
+assert.match(edited.body, /bedtime notes/);
+
+const localStamp = toDateTimeLocal('2026-12-18T21:15:00.000Z');
+assert.match(localStamp, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/);
+assert.ok(fromDateTimeLocal(localStamp));
+assert.equal(fromDateTimeLocal(''), null);
+
+const defaults = createDefaultState();
+assert.equal(defaults.schema, 3);
+assert.equal(defaults.statuses[0]?.label, 'Cover Cooperation');
+assert.equal(defaults.messages.every((message) => message.signature === 'Santa'), true);
+assert.equal(
+  defaults.children.every((kid) => kid.statusColor.startsWith('#') && kid.detailsColor.startsWith('#')),
+  true,
+);
+assert.equal('sound' in defaults.prefs, false);
+assert.equal('volume' in defaults.prefs, false);
+
+const migrated = sanitizeState({
+  familyName: 'Frank Family',
+  children: [
+    {
+      id: 'brielle',
+      name: 'Brielle',
+      age: 11,
+      color: '#fb7185',
+      standing: 'ON THE NICE LIST',
+      observations: [],
+      gift: { stage: 'In Production', progress: 80, label: 'In Production', note: '', codename: 'Project Starlight' },
+    },
+  ],
+  messages: [
+    {
+      id: 'legacy',
+      from: 'Santa Claus',
+      subject: 'Legacy letter',
+      body: 'Keep the magic going on the Jersey Shore tonight.',
+      at: '2026-12-18T12:00:00.000Z',
+      unread: true,
+    },
+  ],
+  prefs: { snow: true, sound: true, volume: 0.4 },
+});
+assert.equal(migrated.children[0]?.statusColor, '#86efac');
+assert.equal(migrated.children[0]?.detailsColor, '#fb7185');
+assert.equal(migrated.messages[0]?.signature, 'Santa');
+assert.equal('sound' in migrated.prefs, false);
+
+const recolored = sanitizeState({
+  ...defaults,
+  children: defaults.children.map((kid) =>
+    kid.id === 'dylan' ? { ...kid, statusColor: '#f0c14a', detailsColor: '#67e8f9' } : kid,
+  ),
+});
+assert.equal(recolored.children.find((kid) => kid.id === 'dylan')?.statusColor, '#f0c14a');
+assert.equal(recolored.children.find((kid) => kid.id === 'dylan')?.detailsColor, '#67e8f9');
+
+assert.ok(relativeLuminance('#1e293b') < 0.2);
+assert.ok(relativeLuminance(readableInk('#1e293b')) >= 0.42);
+assert.equal(contrastInk('#93c5fd'), '#102018');
+assert.equal(contrastInk('#1e3a5f'), '#ffffff');
+
+const sourceFiles = [
+  'index.html',
+  ...walk('src').filter((path) => /\.(ts|tsx|css)$/.test(path)),
+];
+const sourceText = sourceFiles.map((path) => readFileSync(path, 'utf8')).join('\n');
+for (const banned of [
+  'AudioPlayer',
+  'speechSynthesis',
+  'SpeechSynthesis',
+  'AudioContext',
+  'playChime',
+  'pickSantaVoice',
+  'Press play to hear Santa',
+  'read it aloud',
+  "Santa's volume",
+  'voice recording',
+  'Parent Cooperation',
+  'The mission on this browser',
+]) {
+  assert.equal(sourceText.includes(banned), false, `found banned text: ${banned}`);
+}
+assert.equal(sourceFiles.some((path) => path.endsWith('AudioPlayer.tsx') || path.endsWith('speech.ts')), false);
+
+const kidsViewFiles = ['src/App.tsx', 'src/views/Dashboard.tsx', 'src/components/Header.tsx', 'src/components/MessagePane.tsx', 'src/defaults.ts', 'index.html'];
+const kidsText = kidsViewFiles.map((path) => readFileSync(path, 'utf8')).join('\n');
+for (const banned of ['Parent Cooperation', 'this browser', 'Letters can be played', 'read it aloud']) {
+  assert.equal(kidsText.includes(banned), false, `Kids View still mentions ${banned}`);
+}
 
 console.log('logic checks passed');

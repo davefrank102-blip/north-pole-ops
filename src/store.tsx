@@ -3,6 +3,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { createDefaultState } from './defaults';
 import { clamp, nudgeTraits, cycleValue, uid } from './lib/logic';
 import { loadState, saveState } from './lib/storage';
+import { applyLetterPatch, createLetter, type LetterDraft, type LetterPatch } from './lib/letters';
+import { normalizeHex } from './lib/colors';
 import { ELF_PET_KINDS, type AppState, type Child, type ElfPet, type Gift, type Note, type NoteKind, type Shift, type Tone, type Traits } from './types';
 
 export type Toast = { id: string; text: string };
@@ -26,14 +28,14 @@ type StoreValue = {
   removeObservation: (childId: string, observationId: string) => void;
   setGift: (id: string, patch: Partial<Gift>) => void;
   addChild: () => string;
-  updateChild: (id: string, patch: Partial<Pick<Child, 'name' | 'age' | 'color' | 'role' | 'interests'>>) => void;
+  updateChild: (id: string, patch: Partial<Pick<Child, 'name' | 'age' | 'color' | 'statusColor' | 'detailsColor' | 'role' | 'interests'>>) => void;
   setChildReport: (id: string, patch: { score?: number; standing?: string }) => void;
   updateObservation: (childId: string, observationId: string, text: string) => void;
   removeChild: (id: string) => void;
   markRead: (id: string) => void;
   markAllRead: () => void;
-  addMessage: (subject: string, body: string) => void;
-  updateMessage: (id: string, patch: { subject?: string; body?: string }) => void;
+  addMessage: (draft: LetterDraft) => void;
+  updateMessage: (id: string, patch: LetterPatch, commit?: boolean) => void;
   removeMessage: (id: string) => void;
   addNote: (input: { title: string; body: string; kind: NoteKind }) => void;
   updateNote: (id: string, patch: Partial<Pick<Note, 'title' | 'body' | 'kind'>>) => void;
@@ -196,9 +198,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setState((current) => {
       const child: Child = {
         id,
-        name: 'New Child',
+        name: 'New Name',
         age: 6,
         color: PALETTE[current.children.length % PALETTE.length],
+        statusColor: '#86efac',
+        detailsColor: PALETTE[current.children.length % PALETTE.length],
         role: 'Newest recruit',
         interests: 'Wonder',
         traits: { kindness: 95, helpfulness: 94, bedtime: 90, cleanliness: 88, spirit: 97 },
@@ -218,13 +222,20 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return id;
   }, []);
 
-  const updateChild = useCallback((id: string, patch: Partial<Pick<Child, 'name' | 'age' | 'color' | 'role' | 'interests'>>) => {
+  const updateChild = useCallback((id: string, patch: Partial<Pick<Child, 'name' | 'age' | 'color' | 'statusColor' | 'detailsColor' | 'role' | 'interests'>>) => {
     setState((current) => ({
       ...current,
       children: current.children.map((child) => {
         if (child.id !== id) return child;
         const age = patch.age === undefined ? child.age : Number.isFinite(patch.age) ? clamp(Math.round(patch.age), 0, 25) : child.age;
-        return { ...child, ...patch, age };
+        return {
+          ...child,
+          ...patch,
+          age,
+          color: patch.color !== undefined ? normalizeHex(patch.color, child.color) : child.color,
+          statusColor: patch.statusColor !== undefined ? normalizeHex(patch.statusColor, child.statusColor) : child.statusColor,
+          detailsColor: patch.detailsColor !== undefined ? normalizeHex(patch.detailsColor, child.detailsColor) : child.detailsColor,
+        };
       }),
     }));
   }, []);
@@ -246,7 +257,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const removeChild = useCallback(
     (id: string) => {
       setState((current) => ({ ...current, children: current.children.filter((child) => child.id !== id) }));
-      toast('Child removed from the mission.');
+      toast('Name removed from the Nice List.');
     },
     [toast],
   );
@@ -269,31 +280,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const addMessage = useCallback(
-    (subject: string, body: string) => {
-      const message = {
-        id: uid('msg'),
-        from: 'Santa Claus',
-        subject: subject.trim().slice(0, 80),
-        body: body.trim().slice(0, 4000),
-        at: new Date().toISOString(),
-        unread: true,
-      };
-      if (!message.subject || !message.body) return;
+    (draft: LetterDraft) => {
+      const message = createLetter(draft);
+      if (!message) return;
       setState((current) => ({ ...current, messages: [message, ...current.messages].slice(0, 40) }));
       toast("Santa's note is on the desk.");
     },
     [toast],
   );
 
-  const updateMessage = useCallback((id: string, patch: { subject?: string; body?: string }) => {
+  const updateMessage = useCallback((id: string, patch: LetterPatch, commit = false) => {
     setState((current) => ({
       ...current,
-      messages: current.messages.map((message) => {
-        if (message.id !== id) return message;
-        const subject = patch.subject !== undefined ? patch.subject.trim().slice(0, 80) : message.subject;
-        const body = patch.body !== undefined ? patch.body.trim().slice(0, 4000) : message.body;
-        return { ...message, subject: subject || message.subject, body: body || message.body };
-      }),
+      messages: current.messages.map((message) => (message.id === id ? applyLetterPatch(message, patch, commit) : message)),
     }));
   }, []);
 
@@ -426,7 +425,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       prefs: {
         ...current.prefs,
         ...patch,
-        volume: patch.volume !== undefined ? clamp(patch.volume, 0, 1) : current.prefs.volume,
       },
     }));
   }, []);

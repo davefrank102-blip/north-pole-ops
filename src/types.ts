@@ -35,6 +35,8 @@ export type Child = {
   name: string;
   age: number;
   color: string;
+  statusColor: string;
+  detailsColor: string;
   role: string;
   interests: string;
   traits: Traits;
@@ -56,6 +58,7 @@ export type SantaMessage = {
   from: string;
   subject: string;
   body: string;
+  signature: string;
   at: string;
   unread: boolean;
 };
@@ -95,12 +98,10 @@ export type VacationState = 'Denied' | 'STILL DENIED — Santa';
 
 export type Preferences = {
   snow: boolean;
-  sound: boolean;
-  volume: number;
 };
 
 export type AppState = {
-  schema: 2;
+  schema: 3;
   familyName: string;
   location: string;
   scoutElf: string;
