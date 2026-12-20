@@ -116,7 +116,7 @@ export type AppState = {
   messages: SantaMessage[];
   notes: Note[];
   shifts: Shift[];
-  coffeeCups: number;
+  hotChocolateCups: number;
   caneRate: number;
   vacation: VacationState;
   prefs: Preferences;

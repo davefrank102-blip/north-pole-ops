@@ -337,7 +337,7 @@ export function Dashboard({ parents }: { parents: boolean }) {
 
       <section className="card elf">
         <header className="card-h red">
-          <Icon name="coffee" /> Elf Work Station
+          <Icon name="mug" /> Elf Work Station
         </header>
         <div className="card-b elf-list">
           <div className="elf-row">
@@ -345,8 +345,8 @@ export function Dashboard({ parents }: { parents: boolean }) {
             <strong>{formatNum(payroll.hours)}</strong>
           </div>
           <div className="elf-row">
-            <span>{state.scoutElf ? `${state.scoutElf}'s coffee` : 'Coffee'}</span>
-            <strong>{state.coffeeCups} cups</strong>
+            <span>{state.scoutElf ? `${state.scoutElf}'s hot chocolate` : 'Hot Chocolate'}</span>
+            <strong>{state.hotChocolateCups} cups</strong>
           </div>
           <div className="elf-row">
             <span>Elf Pet Treats Dispensed</span>
