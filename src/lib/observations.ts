@@ -12,22 +12,6 @@ export function observationColor(observation: Pick<Observation, 'color'>, fallba
   return normalizeHex(observation.color, defaultObservationColor(fallback));
 }
 
-export function selectObservationLine(
-  selected: Record<string, string>,
-  childId: string,
-  observationId: string,
-): Record<string, string> {
-  return { ...selected, [childId]: observationId };
-}
-
-export function clearObservationLine(selected: Record<string, string>, childId: string, observationId?: string): Record<string, string> {
-  if (observationId && selected[childId] !== observationId) return selected;
-  if (!(childId in selected)) return selected;
-  const next = { ...selected };
-  delete next[childId];
-  return next;
-}
-
 export function applyObservationColor(observations: Observation[], observationId: string, nextColor: string): Observation[] {
   const color = defaultObservationColor(nextColor);
   return observations.map((item) => (item.id === observationId ? { ...item, color } : item));

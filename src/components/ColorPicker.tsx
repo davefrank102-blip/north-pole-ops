@@ -4,13 +4,14 @@ type ColorPickerProps = {
   label: string;
   value: string;
   onChange: (color: string) => void;
+  compact?: boolean;
 };
 
-export function ColorPicker({ label, value, onChange }: ColorPickerProps) {
+export function ColorPicker({ label, value, onChange, compact = false }: ColorPickerProps) {
   const current = normalizeHex(value, '#86efac');
   return (
-    <div className="color-picker">
-      <span className="color-picker-label">{label}</span>
+    <div className={compact ? 'color-picker compact' : 'color-picker'}>
+      {compact ? null : <span className="color-picker-label">{label}</span>}
       <div className="swatch-row" role="listbox" aria-label={label}>
         {WINTER_SWATCHES.map((swatch) => {
           const selected = current === swatch;
