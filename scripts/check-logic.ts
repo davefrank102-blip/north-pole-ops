@@ -20,8 +20,16 @@ import {
   paySummary,
   statusTone,
 } from '../src/lib/logic.ts';
+import {
+  applyObservationColor,
+  applyObservationText,
+  clearObservationLine,
+  defaultObservationColor,
+  observationColor,
+  selectObservationLine,
+} from '../src/lib/observations.ts';
 import { sanitizeState } from '../src/lib/storage.ts';
-import type { Child, StatusRow } from '../src/types.ts';
+import type { Child, Observation, StatusRow } from '../src/types.ts';
 
 function squash(value: string): string {
   return value.replace(/\s+/g, ' ').trim();
@@ -120,11 +128,15 @@ assert.ok(fromDateTimeLocal(localStamp));
 assert.equal(fromDateTimeLocal(''), null);
 
 const defaults = createDefaultState();
-assert.equal(defaults.schema, 3);
+assert.equal(defaults.schema, 4);
 assert.equal(defaults.statuses[0]?.label, 'Cover Cooperation');
 assert.equal(defaults.messages.every((message) => message.signature === 'Santa'), true);
 assert.equal(
   defaults.children.every((kid) => kid.statusColor.startsWith('#') && kid.detailsColor.startsWith('#')),
+  true,
+);
+assert.equal(
+  defaults.children.every((kid) => kid.observations.every((item) => item.color.startsWith('#'))),
   true,
 );
 assert.equal('sound' in defaults.prefs, false);
@@ -168,6 +180,54 @@ const recolored = sanitizeState({
 });
 assert.equal(recolored.children.find((kid) => kid.id === 'dylan')?.statusColor, '#f0c14a');
 assert.equal(recolored.children.find((kid) => kid.id === 'dylan')?.detailsColor, '#67e8f9');
+
+const stringNotes = sanitizeState({
+  children: [
+    {
+      id: 'brielle',
+      name: 'Brielle',
+      color: '#fb7185',
+      detailsColor: '#fda4af',
+      observations: ['Bedroom cleanliness — needs improvement.', 'Helped Dylan find his slipper.'],
+    },
+  ],
+});
+assert.equal(stringNotes.children[0]?.observations.length, 2);
+assert.equal(stringNotes.children[0]?.observations[0]?.text, 'Bedroom cleanliness — needs improvement.');
+assert.equal(stringNotes.children[0]?.observations.every((item) => item.color === '#fda4af'), true);
+
+const sharedDetails = sanitizeState({
+  children: [
+    {
+      id: 'dylan',
+      name: 'Dylan',
+      color: '#60a5fa',
+      detailsColor: '#93c5fd',
+      observations: [
+        { id: 'obs-dylan-room', text: 'Bedroom cleanliness — needs a little elf encouragement.', tone: 'review', at: '2026-12-18T12:00:00.000Z' },
+        { id: 'obs-dylan-joy', text: 'Holiday excitement is at maximum jingle.', tone: 'positive', at: '2026-12-18T08:00:00.000Z', color: '#f0c14a' },
+      ],
+    },
+  ],
+});
+assert.equal(sharedDetails.children[0]?.observations[0]?.color, '#93c5fd');
+assert.equal(sharedDetails.children[0]?.observations[1]?.color, '#f0c14a');
+
+const lineNotes: Observation[] = [
+  { id: 'obs-a', text: 'First note', tone: 'positive', at: '2026-12-18T12:00:00.000Z', color: '#86efac' },
+  { id: 'obs-b', text: 'Second note', tone: 'review', at: '2026-12-18T11:00:00.000Z', color: '#93c5fd' },
+];
+assert.equal(defaultObservationColor(), '#86efac');
+assert.equal(defaultObservationColor('#fda4af'), '#fda4af');
+assert.equal(observationColor({ color: 'nope' }, '#67e8f9'), '#67e8f9');
+assert.deepEqual(selectObservationLine({}, 'brielle', 'obs-a'), { brielle: 'obs-a' });
+assert.deepEqual(selectObservationLine({ brielle: 'obs-a', dylan: 'obs-c' }, 'brielle', 'obs-b'), { brielle: 'obs-b', dylan: 'obs-c' });
+assert.deepEqual(clearObservationLine({ brielle: 'obs-a', dylan: 'obs-c' }, 'brielle', 'obs-a'), { dylan: 'obs-c' });
+assert.deepEqual(clearObservationLine({ brielle: 'obs-a' }, 'brielle', 'obs-b'), { brielle: 'obs-a' });
+assert.equal(applyObservationColor(lineNotes, 'obs-b', '#f9a8d4')[1]?.color, '#f9a8d4');
+assert.equal(applyObservationColor(lineNotes, 'obs-b', '#f9a8d4')[0]?.color, '#86efac');
+assert.equal(applyObservationText(lineNotes, 'obs-a', 'Updated note')[0]?.text, 'Updated note');
+assert.equal(applyObservationText(lineNotes, 'obs-a', 'Updated note')[1]?.text, 'Second note');
 
 assert.ok(relativeLuminance('#1e293b') < 0.2);
 assert.ok(relativeLuminance(readableInk('#1e293b')) >= 0.42);

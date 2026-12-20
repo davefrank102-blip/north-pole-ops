@@ -2,6 +2,7 @@ import { createDefaultState } from '../defaults';
 import { ELF_PET_KINDS, type AppState, type Child, type ElfPet, type ElfPetKind, type GiftStage, type Note, type NoteKind, type Observation, type SantaMessage, type Shift, type StatusRow, type Tone, type Traits } from '../types';
 import { normalizeHex } from './colors';
 import { GIFT_STAGES, clamp, niceListStanding, uid } from './logic';
+import { defaultObservationColor } from './observations';
 
 export const STORAGE_KEY = 'north-pole-ops.v2';
 const MAX_IMPORT_BYTES = 500_000;
@@ -57,7 +58,7 @@ export function sanitizeState(input: unknown): AppState {
   const raw = input as Record<string, unknown>;
   const prefs = raw.prefs && typeof raw.prefs === 'object' ? (raw.prefs as Record<string, unknown>) : {};
   return {
-    schema: 3,
+    schema: 4,
     familyName: text(raw.familyName, base.familyName, 60),
     location: text(raw.location, base.location, 80),
     scoutElf: scoutName(raw, base.scoutElf),
@@ -127,19 +128,20 @@ function sanitizeChild(input: unknown): Child | null {
     100,
   );
   const score = clamp(Math.round(number(raw.score, derived)), 0, 100);
+  const detailsColor = color(raw.detailsColor, color(raw.color, defaultObservationColor()));
   return {
     id: text(raw.id, uid('kid'), 80),
     name,
     age: clamp(Math.round(number(raw.age, 6)), 0, 25),
     color: color(raw.color, '#fb7185'),
     statusColor: color(raw.statusColor, '#86efac'),
-    detailsColor: color(raw.detailsColor, color(raw.color, '#86efac')),
+    detailsColor,
     role: optionalText(raw.role, 48),
     interests: optionalText(raw.interests, 80),
     traits,
     score,
     standing: text(raw.standing, niceListStanding(score).label, 48),
-    observations: list(raw.observations, sanitizeObservation).slice(0, 40),
+    observations: sanitizeObservations(raw.observations, detailsColor),
     gift: {
       codename: text(giftRaw.codename, 'Workshop Surprise', 48),
       stage,
@@ -150,13 +152,33 @@ function sanitizeChild(input: unknown): Child | null {
   };
 }
 
-function sanitizeObservation(input: unknown): Observation | null {
+function sanitizeObservations(input: unknown, fallbackColor: string): Observation[] {
+  if (!Array.isArray(input)) return [];
+  return input
+    .map((item) => sanitizeObservation(item, fallbackColor))
+    .filter((item): item is Observation => item !== null)
+    .slice(0, 40);
+}
+
+function sanitizeObservation(input: unknown, fallbackColor: string): Observation | null {
+  const fallback = defaultObservationColor(fallbackColor);
+  if (typeof input === 'string') {
+    const body = text(input, '', 280);
+    if (!body) return null;
+    return { id: uid('obs'), text: body, tone: 'positive', at: new Date().toISOString(), color: fallback };
+  }
   if (!input || typeof input !== 'object') return null;
   const raw = input as Record<string, unknown>;
   const body = text(raw.text, '', 280);
   if (!body) return null;
   const tone: Tone = raw.tone === 'review' ? 'review' : 'positive';
-  return { id: text(raw.id, uid('obs'), 80), text: body, tone, at: iso(raw.at) };
+  return {
+    id: text(raw.id, uid('obs'), 80),
+    text: body,
+    tone,
+    at: iso(raw.at),
+    color: color(raw.color, fallback),
+  };
 }
 
 function sanitizeMessage(input: unknown): SantaMessage | null {
